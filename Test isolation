@@ -1,8 +1,21 @@
-from isolation import find_isolated
+from isolation import build_adjacency, distances_to_centers
+
+
+def check(vertices, edges, centers):
+    return distances_to_centers(build_adjacency(vertices, edges), centers)
 
 
 if __name__ == "__main__":
-    assert find_isolated({"A": ["B"], "B": ["A"]}, ["A"]) == []
-    assert find_isolated({"A": [], "B": []}, ["A"]) == ["B"]
-    assert find_isolated({"B": ["C"], "C": ["B"]}, []) == ["B", "C"]
+    # усе з'єднано
+    assert check(["A", "B"], [("A", "B", 1)], ["A"]) == {"A": 0, "B": 1}
+    # ізольовані села з'єднані між собою
+    assert check(["A", "B", "C"], [("B", "C", 2)], ["A"]) == {"A": 0}
+    # немає центрів
+    assert check(["B"], [], []) == {}
+    # кілька центрів
+    assert check(["A", "B", "C"], [("A", "B", 1), ("B", "C", 1)],
+                 ["A", "C"]) == {"A": 0, "B": 1, "C": 0}
+    # усе заблоковано
+    assert check(["A", "B"], [], ["A"]) == {"A": 0}
+
     print("Усі тести пройдено")
