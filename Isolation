@@ -1,19 +1,32 @@
 """Пошук населених пунктів без сполучення з обласним центром."""
 
 
-def find_isolated(adjacency, centers):
-    """Повертає пункти, з яких не можна дістатися жодного центру.
+def build_adjacency(vertices, edges):
+    """Будує список суміжності з робочих доріг.
 
-    adjacency: {пункт: [сусіди по робочих дорогах]}.
-    centers: список обласних центрів.
+    vertices: назви населених пунктів.
+    edges: робочі дороги (u, v, довжина).
     """
-    visited = set(centers)
-    queue = list(visited)
+    adjacency = {v: [] for v in vertices}
+    for u, v, _ in edges:
+        adjacency[u].append(v)
+        adjacency[v].append(u)
+    return adjacency
+
+
+def distances_to_centers(adjacency, centers):
+    """Multi-source BFS.
+
+    Повертає {пункт: кількість доріг до найближчого центру}.
+    Недосяжних пунктів у словнику немає.
+    """
+    distances = {center: 0 for center in centers}
+    queue = list(distances)
 
     for current in queue:
         for neighbor in adjacency[current]:
-            if neighbor not in visited:
-                visited.add(neighbor)
+            if neighbor not in distances:
+                distances[neighbor] = distances[current] + 1
                 queue.append(neighbor)
 
-    return sorted(v for v in adjacency if v not in visited)
+    return distances
