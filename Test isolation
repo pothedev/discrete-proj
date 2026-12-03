@@ -1,0 +1,8 @@
+from isolation import find_isolated
+
+
+if __name__ == "__main__":
+    assert find_isolated({"A": ["B"], "B": ["A"]}, ["A"]) == []
+    assert find_isolated({"A": [], "B": []}, ["A"]) == ["B"]
+    assert find_isolated({"B": ["C"], "C": ["B"]}, []) == ["B", "C"]
+    print("Усі тести пройдено")
