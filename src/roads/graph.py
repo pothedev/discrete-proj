@@ -40,7 +40,7 @@ def add_node(g, name, node_type):
     g["edges"][name] = []
 
 
-def add_edge(g, u, v, length, status="working"):
+def add_edge(g, u, v, length, status):
     """
     Додає двосторонню дорогу між двома вершинами.
 
