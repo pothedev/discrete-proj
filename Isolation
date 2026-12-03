@@ -1,0 +1,19 @@
+"""Пошук населених пунктів без сполучення з обласним центром."""
+
+
+def find_isolated(adjacency, centers):
+    """Повертає пункти, з яких не можна дістатися жодного центру.
+
+    adjacency: {пункт: [сусіди по робочих дорогах]}.
+    centers: список обласних центрів.
+    """
+    visited = set(centers)
+    queue = list(visited)
+
+    for current in queue:
+        for neighbor in adjacency[current]:
+            if neighbor not in visited:
+                visited.add(neighbor)
+                queue.append(neighbor)
+
+    return sorted(v for v in adjacency if v not in visited)
