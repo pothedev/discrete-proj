@@ -32,6 +32,24 @@ def test_restores_minimum_blocked_roads():
     assert len(res["restored_edges"]) == 2
 
 
+def test_equal_weights_and_self_loop():
+    vertices = ["A", "B", "C"]
+    working = []
+    blocked = [("A", "A", 1.0), ("A", "B", 5.0), ("B", "C", 5.0), ("A", "C", 5.0)]
+
+    res = restore_roads_kruskal(vertices, working, blocked)
+    assert res["is_fully_connected"] is True
+    assert res["total_length"] == 10.0
+    assert len(res["restored_edges"]) == 2
+
+
+def test_empty_vertices():
+    res = restore_roads_kruskal([], [], [])
+    assert res["restored_edges"] == []
+    assert res["total_length"] == 0.0
+    assert res["is_fully_connected"] is True
+
+
 def test_unconnectable_graph_reports_remaining_components():
     vertices = ["A", "B", "C", "D"]
     working = []
