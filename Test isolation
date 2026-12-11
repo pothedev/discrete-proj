@@ -1,21 +1,22 @@
-from isolation import build_adjacency, distances_to_centers
-
-
-def check(vertices, edges, centers):
-    return distances_to_centers(build_adjacency(vertices, edges), centers)
+from isolation import analyze
 
 
 if __name__ == "__main__":
-    # усе з'єднано
-    assert check(["A", "B"], [("A", "B", 1)], ["A"]) == {"A": 0, "B": 1}
-    # ізольовані села з'єднані між собою
-    assert check(["A", "B", "C"], [("B", "C", 2)], ["A"]) == {"A": 0}
-    # немає центрів
-    assert check(["B"], [], []) == {}
-    # кілька центрів
-    assert check(["A", "B", "C"], [("A", "B", 1), ("B", "C", 1)],
-                 ["A", "C"]) == {"A": 0, "B": 1, "C": 0}
-    # усе заблоковано
-    assert check(["A", "B"], [], ["A"]) == {"A": 0}
+    result = analyze({"A": "center", "B": "village"}, [("A", "B", 1)])
+    assert result["isolated"] == []
+
+    result = analyze({"A": "center", "B": "village", "C": "village"},
+                     [("B", "C", 2)])
+    assert result["components"] == [["B", "C"]]
+
+    result = analyze({"B": "city"}, [])
+    assert result["isolated"] == ["B"]
+
+    result = analyze({"A": "center", "B": "village", "C": "center"},
+                     [("A", "B", 1), ("B", "C", 1)])
+    assert result["distances"]["B"] == 1
+
+    result = analyze({"A": "center", "B": "village"}, [])
+    assert result["isolated"] == ["B"]
 
     print("Усі тести пройдено")
