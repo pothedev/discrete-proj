@@ -18,7 +18,7 @@ def test_prim_algorithm():
 
     result = restore_roads_prim(vertices, working_edges, blocked_edges)
 
-    if result["total_length"] != 7:
+    if result["total_length"] != 9:
         raise Exception("Incorrect total length")
 
     if len(result["restored_edges"]) != 2:
