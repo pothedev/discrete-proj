@@ -28,7 +28,7 @@ def test_add_node():
     except ValueError:
         pass
 
-    # Перевірка на неправильний тип
+
     try:
         add_node(g, "Дрогобич", "town")
         assert False, "Мала вилетіти помилка ValueError (неправильний тип)"
