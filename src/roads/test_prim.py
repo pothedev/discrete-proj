@@ -1,109 +1,200 @@
-from roads.prim import prim_algorithm, prim_to_centers
+
+from roads.prim import (
+    restore_roads_prim,
+    prim_to_centers,
+    compare_prim_kruskal
+)
 
 
 def test_prim_algorithm():
-    graph = {
-        "A": [("B", 5, False), ("C", 2, True)],
-        "B": [("A", 5, False), ("C", 3, False), ("D", 4, False)],
-        "C": [("A", 2, True), ("B", 3, False), ("D", 6, False)],
-        "D": [("B", 4, False), ("C", 6, False)]
-    }
+    vertices = ["A", "B", "C", "D"]
+    working_edges = [("A", "C", 2)]
+    blocked_edges = [
+        ("A", "B", 5),
+        ("B", "C", 3),
+        ("B", "D", 4),
+        ("C", "D", 6)
+    ]
 
-    roads, total = prim_algorithm(graph)
+    result = restore_roads_prim(vertices, working_edges, blocked_edges)
 
-    if total == 7 and len(roads) == 2:
-        print("Prim algorithm test passed")
-    else:
-        print("Prim algorithm test failed")
+    if result["total_length"] != 7:
+        raise Exception("Incorrect total length")
+
+    if len(result["restored_edges"]) != 2:
+        raise Exception("Incorrect number of restored edges")
+
+    if not result["is_fully_connected"]:
+        raise Exception("Graph should be fully connected")
 
 
 def test_prim_to_centers():
-    graph = {
-        "A": [("B", 5, False), ("C", 2, True)],
-        "B": [("A", 5, False), ("C", 3, False), ("D", 4, False)],
-        "C": [("A", 2, True), ("B", 3, False), ("D", 6, False)],
-        "D": [("B", 4, False), ("C", 6, False)]
-    }
+    vertices = ["A", "B", "C", "D"]
+    working_edges = [("A", "C", 2)]
+    blocked_edges = [
+        ("A", "B", 5),
+        ("B", "C", 3),
+        ("B", "D", 4),
+        ("C", "D", 6)
+    ]
 
-    roads, total, unreachable = prim_to_centers(graph, ["A", "D"])
+    result = prim_to_centers(
+        vertices, working_edges, blocked_edges, ["A", "D"]
+    )
 
-    if total == 3 and unreachable == set():
-        print("Prim to centers test passed")
-    else:
-        print("Prim to centers test failed")
+    if result["total_length"] != 3:
+        raise Exception("Incorrect total length")
+
+    if result["unreachable_vertices"] != set():
+        raise Exception("All vertices should be reachable")
 
 
 def test_already_connected_graph():
-    graph = {
-        "A": [("B", 5, True)],
-        "B": [("A", 5, True)]
-    }
+    result = restore_roads_prim(
+        ["A", "B"],
+        [("A", "B", 5)],
+        []
+    )
 
-    roads, total = prim_algorithm(graph)
+    if result["restored_edges"] != []:
+        raise Exception("No roads should be restored")
 
-    if roads == [] and total == 0:
-        print("Already connected graph test passed")
-    else:
-        print("Already connected graph test failed")
+    if result["total_length"] != 0:
+        raise Exception("Total length should be zero")
+
+    if not result["is_fully_connected"]:
+        raise Exception("Graph should be connected")
 
 
 def test_empty_graph():
-    roads, total = prim_algorithm({})
+    result = restore_roads_prim([], [], [])
 
-    if roads == [] and total == 0:
-        print("Empty graph test passed")
-    else:
-        print("Empty graph test failed")
+    if result["restored_edges"] != []:
+        raise Exception("Restored edges should be empty")
+
+    if result["total_length"] != 0:
+        raise Exception("Total length should be zero")
+
+    if not result["is_fully_connected"]:
+        raise Exception("Empty graph should be considered connected")
 
 
 def test_no_centers():
-    graph = {
-        "A": [("B", 5, False)],
-        "B": [("A", 5, False)],
-        "C": []
-    }
+    vertices = ["A", "B", "C", "D"]
 
-    roads, total, unreachable = prim_to_centers(graph, [])
+    result = prim_to_centers(
+        vertices,
+        [("A", "C", 2)],
+        [("A", "B", 5), ("B", "C", 3)],
+        []
+    )
 
-    if roads == [] and total == 0 and unreachable == {"A", "B", "C"}:
-        print("No centers test passed")
-    else:
-        print("No centers test failed")
+    if result["total_length"] != 0:
+        raise Exception("No roads should be restored")
+
+    if result["unreachable_vertices"] != set(vertices):
+        raise Exception("All vertices should be unreachable")
 
 
 def test_unreachable_vertices():
-    graph = {
-        "A": [("B", 5, False)],
-        "B": [("A", 5, False)],
-        "C": []
-    }
+    result = prim_to_centers(
+        ["A", "B", "C"],
+        [],
+        [("A", "B", 5)],
+        ["A"]
+    )
 
-    roads, total, unreachable = prim_to_centers(graph, ["A"])
+    if result["total_length"] != 5:
+        raise Exception("Incorrect total length")
 
-    if total == 5 and unreachable == {"C"}:
-        print("Unreachable vertices test passed")
-    else:
-        print("Unreachable vertices test failed")
+    if result["unreachable_vertices"] != {"C"}:
+        raise Exception("Vertex C should be unreachable")
 
 
 def test_zero_weight_roads():
-    graph = {
-        "A": [("B", 0, False)],
-        "B": [("A", 0, False)]
-    }
+    result = restore_roads_prim(
+        ["A", "B"],
+        [],
+        [("A", "B", 0)]
+    )
 
-    roads, total = prim_algorithm(graph)
+    if result["total_length"] != 0:
+        raise Exception("Total length should be zero")
 
-    if total == 0 and len(roads) == 1:
-        print("Zero weight roads test passed")
-    else:
-        print("Zero weight roads test failed")
+    if len(result["restored_edges"]) != 1:
+        raise Exception("Zero-weight road should still be restored")
 
 
-test_prim_algorithm()
-test_prim_to_centers()
-test_already_connected_graph()
-test_empty_graph()
-test_no_centers()
-test_unreachable_vertices()
-test_zero_weight_roads()
+def test_disconnected_graph():
+    result = restore_roads_prim(
+        ["A", "B", "C"],
+        [],
+        [("A", "B", 5)]
+    )
+
+    if result["total_length"] != 5:
+        raise Exception("Incorrect total length")
+
+    if result["is_fully_connected"]:
+        raise Exception("Graph should not be fully connected")
+
+    if result["unreachable_components"] != 2:
+        raise Exception("There should be two components")
+
+
+def test_compare_prim_and_kruskal():
+    result = compare_prim_kruskal(
+        ["A", "B", "C", "D"],
+        [("A", "C", 2)],
+        [
+            ("A", "B", 5),
+            ("B", "C", 3),
+            ("B", "D", 4),
+            ("C", "D", 6)
+        ]
+    )
+
+    if not result["results_match"]:
+        raise Exception("Prim and Kruskal results should match")
+
+    if result["prim_total"] != 7 or result["kruskal_total"] != 7:
+        raise Exception("Incorrect total length")
+
+
+def test_unknown_center():
+    try:
+        prim_to_centers(
+            ["A", "B"],
+            [],
+            [],
+            ["X"]
+        )
+    except ValueError:
+        return
+
+    raise Exception("ValueError should be raised for unknown center")
+
+
+def run_tests():
+    tests = [
+        test_prim_algorithm,
+        test_prim_to_centers,
+        test_already_connected_graph,
+        test_empty_graph,
+        test_no_centers,
+        test_unreachable_vertices,
+        test_zero_weight_roads,
+        test_disconnected_graph,
+        test_compare_prim_and_kruskal,
+        test_unknown_center
+    ]
+
+    for test in tests:
+        test()
+        print(f"{test.__name__}: PASSED")
+
+    print(f"\nAll {len(tests)} tests passed!")
+
+
+if __name__ == "__main__":
+    run_tests()
