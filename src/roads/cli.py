@@ -1,5 +1,6 @@
 import argparse
 from roads.parser import load_graph, save_result
+from isolation import analyze
 
 
 def main():
@@ -27,7 +28,8 @@ def main():
     graph = load_graph(args.nodes, args.edges)
 
     if args.command == "analyze":
-        # єва:
+        working_edges = [(u, v, length) for u, v, length, status in graph["edges"]
+                         if status == "working"]
         result = {"status": "analyze виконано", "nodes_count": len(graph["nodes"])}
         print(result)
         if args.output:
