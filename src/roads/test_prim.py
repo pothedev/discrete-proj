@@ -1,4 +1,7 @@
+import math
+import random
 
+from roads.kruskal import restore_roads_kruskal
 from roads.prim import (
     restore_roads_prim,
     prim_to_centers,
@@ -18,7 +21,8 @@ def test_prim_algorithm():
 
     result = restore_roads_prim(vertices, working_edges, blocked_edges)
 
-    if result["total_length"] != 9:
+    # A-C already works; the cheapest way to add B and D is B-C (3) + B-D (4).
+    if result["total_length"] != 7:
         raise Exception("Incorrect total length")
 
     if len(result["restored_edges"]) != 2:
@@ -175,6 +179,68 @@ def test_unknown_center():
     raise Exception("ValueError should be raised for unknown center")
 
 
+def _random_graph(rng, integer_lengths):
+    """Random graph: V in [1, 25], random pairs, each road working or blocked."""
+    n = rng.randint(1, 25)
+    vertices = [f"v{i}" for i in range(n)]
+
+    pairs = [(vertices[i], vertices[j]) for i in range(n) for j in range(i + 1, n)]
+    rng.shuffle(pairs)
+    pairs = pairs[:rng.randint(0, len(pairs))]
+
+    working_edges = []
+    blocked_edges = []
+    for u, v in pairs:
+        if integer_lengths:
+            length = rng.randint(1, 10)  # many equal weights -> ties
+        else:
+            length = round(rng.uniform(0.1, 100.0), 3)
+
+        if rng.random() < 0.4:
+            working_edges.append((u, v, length))
+        else:
+            blocked_edges.append((u, v, length))
+
+    return vertices, working_edges, blocked_edges
+
+
+def _check_random_graphs(integer_lengths, seed):
+    rng = random.Random(seed)
+
+    for _ in range(300):
+        vertices, working, blocked = _random_graph(rng, integer_lengths)
+
+        prim = restore_roads_prim(vertices, working, blocked)
+        kruskal = restore_roads_kruskal(vertices, working, blocked)
+
+        if not math.isclose(prim["total_length"], kruskal["total_length"],
+                            rel_tol=1e-9, abs_tol=1e-9):
+            raise Exception(
+                f"Totals differ: prim={prim['total_length']}, "
+                f"kruskal={kruskal['total_length']}, graph={vertices, working, blocked}"
+            )
+
+        if prim["is_fully_connected"] != kruskal["is_fully_connected"]:
+            raise Exception("Connectivity result differs")
+
+        if prim["unreachable_components"] != kruskal["unreachable_components"]:
+            raise Exception("Number of components differs")
+
+        if len(prim["restored_edges"]) != len(kruskal["restored_edges"]):
+            raise Exception("Number of restored edges differs")
+
+        if not compare_prim_kruskal(vertices, working, blocked)["results_match"]:
+            raise Exception("compare_prim_kruskal reports a mismatch")
+
+
+def test_random_graphs_integer_lengths():
+    _check_random_graphs(integer_lengths=True, seed=1)
+
+
+def test_random_graphs_float_lengths():
+    _check_random_graphs(integer_lengths=False, seed=2)
+
+
 def run_tests():
     tests = [
         test_prim_algorithm,
@@ -186,7 +252,9 @@ def run_tests():
         test_zero_weight_roads,
         test_disconnected_graph,
         test_compare_prim_and_kruskal,
-        test_unknown_center
+        test_unknown_center,
+        test_random_graphs_integer_lengths,
+        test_random_graphs_float_lengths
     ]
 
     for test in tests:
