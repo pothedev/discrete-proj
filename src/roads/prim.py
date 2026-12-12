@@ -1,5 +1,5 @@
-
 import heapq
+import math
 from itertools import count
 from typing import Any
 
@@ -219,6 +219,8 @@ def compare_prim_kruskal(
     Compare Prim's and Kruskal's algorithms.
 
     Both algorithms should find the same minimum restoration cost.
+    Totals are compared with math.isclose, because the two algorithms
+    add floating-point lengths in a different order.
     """
 
     prim_result = restore_roads_prim(
@@ -237,9 +239,11 @@ def compare_prim_kruskal(
     kruskal_total = kruskal_result["total_length"]
 
     results_match = (
-        prim_total == kruskal_total
+        math.isclose(prim_total, kruskal_total, rel_tol=1e-9, abs_tol=1e-9)
         and prim_result["is_fully_connected"]
         == kruskal_result["is_fully_connected"]
+        and prim_result["unreachable_components"]
+        == kruskal_result["unreachable_components"]
     )
 
     if results_match:
@@ -253,4 +257,3 @@ def compare_prim_kruskal(
         "results_match": results_match,
         "message": message,
     }
-
