@@ -117,6 +117,12 @@ python -m roads.cli visualize --nodes data/nodes.csv --edges data/edges.csv --ou
 |---|---|
 | ![До відновлення](docs/images/graph_before.png) | ![Після відновлення](docs/images/graph_after.png) |
 
+### Приклад роботи CLI (`make analyze`, `make restore`)
+
+| Пошук ізольованих пунктів (`analyze`) | Відновлення доріг (`restore`) |
+|---|---|
+| ![CLI analyze](docs/images/cli_analyze.png) | ![CLI restore](docs/images/cli_restore.png) |
+
 ---
 
 ## Тестування
