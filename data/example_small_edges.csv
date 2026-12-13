@@ -1,0 +1,13 @@
+node1,node2,length,status
+Львів,Стрий,67,working
+Львів,Дрогобич,75,working
+Дрогобич,Стрий,30,working
+Стрий,Сколе,40,working
+Сколе,Славське,28,working
+Сколе,Тустань,20,blocked
+Дрогобич,Урич,25,working
+Урич,Тустань,5,working
+Дрогобич,Самбір,30,blocked
+Львів,Самбір,75,blocked
+Тернопіль,Бережани,50,working
+Бережани,Львів,95,blocked

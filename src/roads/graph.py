@@ -1,0 +1,83 @@
+"""
+Граф дорожньої мережі
+"""
+def create_graph():
+    """
+    Створює порожній граф дорожньої мережі
+    """
+    return {
+        "nodes": {},
+        "edges": {}
+    }
+
+
+def add_node(g, name, node_type):
+    """
+    Додає населений пункт до графа.
+    """
+    if node_type != "village" and node_type != "city" and node_type != "center":
+        raise ValueError("Неправильний тип вершини")
+    if name in g["nodes"]:
+        raise ValueError("Така вершина вже є")
+
+    g["nodes"][name] = node_type
+    g["edges"][name] = []
+
+
+def add_edge(g, u, v, length, status):
+    """
+    Додає двосторонню дорогу між двома вершинами.
+    """
+    if u not in g["nodes"] or v not in g["nodes"]:
+        raise ValueError("Такої вершини не існує")
+    if u == v:
+        raise ValueError("Не можна з'єднати вершину саму з собою")
+    if length <= 0:
+        raise ValueError("Довжина має бути більша за нуль")
+    if status != "working" and status != "blocked":
+        raise ValueError("Неправильний статус дороги")
+
+    for edge in g["edges"][u]:
+        if edge[0] == v:
+            raise ValueError("Така дорога вже є")
+
+    g["edges"][u].append([v, length, status])
+    g["edges"][v].append([u, length, status])
+
+
+def working_edges(g):
+    """
+    Повертає список усіх відкритих (working) доріг без дублювання.
+    """
+    res = []
+    for u in g["edges"]:
+        for edge in g["edges"][u]:
+            if edge[2] == "working" and u < edge[0]:
+                res.append([u, edge[0], edge[1]])
+    return res
+
+
+def blocked_edges(g):
+    """
+    Повертає список усіх заблокованих (blocked) доріг без дублювання.
+    """
+    res = []
+    for u in g["edges"]:
+        for edge in g["edges"][u]:
+            if edge[2] == "blocked" and u < edge[0]:
+                res.append([u, edge[0], edge[1]])
+    return res
+
+
+def neighbors(g, v):
+    """
+    Повертає список сусідів вершини v.
+    """
+    if v not in g["edges"]:
+        raise ValueError("Такої вершини не існує")
+    return g["edges"][v]
+
+
+if __name__ == "__main__":
+    import doctest
+    doctest.testmod(verbose=True)
