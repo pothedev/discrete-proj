@@ -1,7 +1,12 @@
 import argparse
+import sys
+from pathlib import Path
+
 from roads.parser import load_graph, save_result
-from roads.graph import working_edges
+from roads.graph import working_edges, blocked_edges
 from roads.isolation import analyze
+from roads.kruskal import restore_roads_kruskal
+from roads.visualization import draw_before_after
 
 
 def main():
@@ -21,28 +26,38 @@ def main():
     vis_parser = subparsers.add_parser("visualize", help="Візуалізація графа")
     vis_parser.add_argument("--nodes", required=True, help="Шлях до файлу вершин (CSV)")
     vis_parser.add_argument("--edges", required=True, help="Шлях до файлу ребер (CSV)")
-    vis_parser.add_argument("--output", required=True, help="Шлях до вихідного PNG файлу")
+    vis_parser.add_argument("--output", required=True,
+                            help="Шлях до PNG (буде створено *_before.png і *_after.png)")
 
     args = parser.parse_args()
 
-    graph = load_graph(args.nodes, args.edges)
+    try:
+        graph = load_graph(args.nodes, args.edges)
+    except (ValueError, FileNotFoundError) as e:
+        print(f"Помилка: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    working = working_edges(graph)
+    blocked = blocked_edges(graph)
 
     if args.command == "analyze":
-        result = analyze(graph["nodes"], working_edges(graph))
+        result = analyze(graph["nodes"], working)
         print(result)
         if args.output:
             save_result(args.output, result)
 
     elif args.command == "restore":
-        # мілана/діана алгоритми:
-        result = {"status": "restore виконано", "nodes_count": len(graph["nodes"])}
+        result = restore_roads_kruskal(list(graph["nodes"]), working, blocked)
         print(result)
         if args.output:
             save_result(args.output, result)
 
     elif args.command == "visualize":
-        # захар:
-        print(f"Граф збережено у {args.output}")
+        result = restore_roads_kruskal(list(graph["nodes"]), working, blocked)
+        out = Path(args.output)
+        draw_before_after(out.parent, graph["nodes"], working, blocked,
+                          result["restored_edges"], prefix=out.stem)
+        print(f"Збережено у {out.parent}")
 
 
 if __name__ == "__main__":
