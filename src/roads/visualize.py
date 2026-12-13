@@ -132,7 +132,7 @@ def _type_key(node_type):
 
 def draw_network(path, node_types, working, blocked=(), *, coords=None,
                  restored=(), isolated=None, report=None, title=None,
-                 highlight_critical=True):
+                 highlight_critical=True, use_pyplot=False):
     """Намалювати мережу у PNG і повернути шлях до файлу.
 
     node_types - {пункт: тип}; working / blocked / restored - списки доріг.
@@ -151,9 +151,13 @@ def draw_network(path, node_types, working, blocked=(), *, coords=None,
 
     n = len(node_types)
     s = _scale(n)
-    fig = Figure(figsize=(12, 9), dpi=150)
+    if use_pyplot:
+        import matplotlib.pyplot as plt
+        fig = plt.figure(figsize=(7.5, 5.5), dpi=100)
+    else:
+        fig = Figure(figsize=(12, 9), dpi=150)
     ax = fig.add_subplot()
-    ax.set_aspect("equal")
+    ax.set_aspect("equal", adjustable="datalim")
     ax.axis("off")
 
     # Дороги: спершу фонові, зверху - важливіші
@@ -208,10 +212,11 @@ def draw_network(path, node_types, working, blocked=(), *, coords=None,
     if title is None:
         title = summary_line(n, isolated, report)
     ax.set_title(title, fontsize=11, color=TEXT_COLOR, loc="left")
+    fig.subplots_adjust(left=0.04, right=0.73, top=0.86, bottom=0.04)
 
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, bbox_inches="tight", facecolor="white")
+    fig.savefig(path, dpi=150, bbox_inches="tight", facecolor="white")
     return path
 
 
@@ -273,7 +278,7 @@ def split_restored(blocked, restored):
 
 
 def draw_before_after(out_dir, node_types, working, blocked, restored, *,
-                      coords=None, prefix="network"):
+                      coords=None, prefix="network", show=False):
     """Два PNG з однаковими координатами: до і після відновлення доріг.
 
     restored - список доріг з результату Крускала / Пріма (Учасники 3, 4).
@@ -288,7 +293,8 @@ def draw_before_after(out_dir, node_types, working, blocked, restored, *,
                           coords=coords, report=before_report,
                           title="До відновлення\n" + summary_line(len(node_types),
                                                                    before_report.isolated,
-                                                                   before_report))
+                                                                   before_report),
+                          use_pyplot=show)
     after_report = analyze_vulnerability(node_types, working + restored)
     total = sum(edge_length(e, default=0.0) for e in restored)
     title = ("Після відновлення\n"
@@ -296,5 +302,8 @@ def draw_before_after(out_dir, node_types, working, blocked, restored, *,
              + f"\nВідновлено доріг: {len(restored)}, сумарна довжина {total:g}")
     after = draw_network(out_dir / f"{prefix}_after.png", node_types, working,
                          still_blocked, coords=coords, restored=restored,
-                         report=after_report, title=title)
+                         report=after_report, title=title, use_pyplot=show)
+    if show:
+        import matplotlib.pyplot as plt
+        plt.show()
     return before, after

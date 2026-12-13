@@ -54,6 +54,7 @@ def test_cli_analyze_and_restore():
             "--nodes", nodes_file,
             "--edges", edges_file,
             "--output", "temp_graph.png",
+            "--no-show",
         ]
         main()
         assert os.path.exists("temp_graph_before.png")

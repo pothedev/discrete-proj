@@ -1,6 +1,7 @@
 import argparse
 import sys
 from pathlib import Path
+from pprint import pprint
 
 from roads.parser import load_graph, save_result
 from roads.graph import working_edges, blocked_edges
@@ -34,6 +35,8 @@ def main():
                             help="Шлях до PNG (буде створено *_before.png і *_after.png)")
     vis_parser.add_argument("--algorithm", choices=["kruskal", "prim"], default="kruskal",
                             help="Алгоритм відновлення (за замовчуванням kruskal)")
+    vis_parser.add_argument("--no-show", action="store_true",
+                            help="Не відкривати вікна графіків після збереження")
 
     args = parser.parse_args()
 
@@ -49,7 +52,7 @@ def main():
 
     if args.command == "analyze":
         result = analyze(graph["nodes"], working)
-        print(result)
+        pprint(result, sort_dicts=False, width=60)
         if args.output:
             save_result(args.output, result)
 
@@ -58,7 +61,7 @@ def main():
             result = restore_roads_prim(vertices, working, blocked)
         else:
             result = restore_roads_kruskal(vertices, working, blocked)
-        print(result)
+        pprint(result, sort_dicts=False, width=60)
         if args.output:
             save_result(args.output, result)
 
@@ -70,7 +73,8 @@ def main():
 
         out = Path(args.output)
         draw_before_after(out.parent, graph["nodes"], working, blocked,
-                          result["restored_edges"], prefix=out.stem)
+                          result["restored_edges"], prefix=out.stem,
+                          show=not args.no_show)
 
         report = analyze_vulnerability(graph["nodes"], working)
         print(format_report(report, graph["nodes"]))
