@@ -125,11 +125,13 @@ python -m roads.cli visualize --nodes data/nodes.csv --edges data/edges.csv --ou
 
 ## Розподіл роботи в команді
 
-* **Учасник 1 (`feature/graph`):** структура графа (`graph.py`), CSV-парсер із валідацією (`parser.py`), CLI на `argparse` (`cli.py`) та тести.
-* **Учасник 2 (`isolation`):** пошук ізольованих пунктів через multi-source BFS, групування компонент і відстані до центрів (`isolation.py`), тести.
-* **Учасник 3 (`feature/kruskal`):** DSU з path compression і union by rank (`dsu.py`), алгоритм Крускала (`kruskal.py`), порівняння з повним перебором, тести на великих графах, фінальна інтеграція в `main` та `Makefile`.
-* **Учасник 4 (`feature/prim`):** алгоритм Прима на бінарній купі (`prim.py`), постановка `prim_to_centers`, перехресна перевірка з Крускалом, тести.
-* **Учасник 5 (`feature/generator`):** пошук мостів і точок зчеплення (`vulnerability.py`), візуалізація до/після (`visualize.py`), генератор великих графів (`generator.py`), тести.
+* **Шайдарова Аліса (
+shaidarovapn) (`feature/graph`):** структура графа (`graph.py`), CSV-парсер із валідацією (`parser.py`), CLI на `argparse` (`cli.py`) та тести.
+* **Цивелюк Єва (ytsyveliuk) (`isolation`):** пошук ізольованих пунктів через multi-source BFS, групування компонент і відстані до центрів (`isolation.py`), тести.
+* **Порошинська Мілана (pothedev) (`feature/kruskal`):** DSU з path compression і union by rank (`dsu.py`), алгоритм Крускала (`kruskal.py`), порівняння з повним перебором, тести на великих графах, фінальна інтеграція в `main` та `Makefile`.
+* **Мовчанюк Діана (dianamov8) (`feature/prim`):** алгоритм Прима на бінарній купі (`prim.py`), постановка `prim_to_centers`, перехресна перевірка з Крускалом, тести.
+* **Угрин Захар (zahariy-uhryn
+) (`feature/generator`):** пошук мостів і точок зчеплення (`vulnerability.py`), візуалізація до/після (`visualize.py`), генератор великих графів (`generator.py`), тести.
 
 ---
 
