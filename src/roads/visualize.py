@@ -31,6 +31,7 @@ import numpy as np
 from matplotlib.collections import LineCollection
 from matplotlib.figure import Figure      # без pyplot: працює без дисплея
 from matplotlib.lines import Line2D
+from matplotlib.path import Path as MplPath
 
 from roads.vulnerability import (CENTER, CITY, VILLAGE, analyze_vulnerability,
                                  edge_ends, edge_length, is_center)
@@ -40,9 +41,32 @@ LABEL_LIMIT = 40          # підписувати назви пунктів, я
 
 # Кольори: категорійні - перші три слоти перевіреної палітри (розрізнювані
 # і при дальтонізмі); статусні - червоний / зелений / помаранчевий.
+_HOUSE_ICON = MplPath(
+    [
+        (0.0, 1.0), (1.0, 0.1), (0.72, 0.1), (0.72, -0.9),
+        (-0.72, -0.9), (-0.72, 0.1), (-1.0, 0.1), (0.0, 1.0),
+    ],
+    [
+        MplPath.MOVETO, MplPath.LINETO, MplPath.LINETO, MplPath.LINETO,
+        MplPath.LINETO, MplPath.LINETO, MplPath.LINETO, MplPath.CLOSEPOLY,
+    ],
+)
+
+_CITY_ICON = MplPath(
+    [
+        (-0.95, -0.9), (-0.95, 0.35), (-0.28, 0.35), (-0.28, 0.95),
+        (0.32, 0.95), (0.32, 0.1), (0.95, 0.1), (0.95, -0.9), (-0.95, -0.9),
+    ],
+    [
+        MplPath.MOVETO, MplPath.LINETO, MplPath.LINETO, MplPath.LINETO,
+        MplPath.LINETO, MplPath.LINETO, MplPath.LINETO, MplPath.LINETO,
+        MplPath.CLOSEPOLY,
+    ],
+)
+
 STYLE = {
-    VILLAGE: dict(color="#257de0", marker="o", size=40, label="Село"),
-    CITY:    dict(color="#00b894", marker="s", size=60, label="Місто"),
+    VILLAGE: dict(color="#257de0", marker=_HOUSE_ICON, size=110, label="Село"),
+    CITY:    dict(color="#00b894", marker=_CITY_ICON, size=140, label="Місто"),
     CENTER:  dict(color="#f2a600", marker="*", size=260, label="Обласний центр"),
 }
 WORKING_COLOR = "#64748b"
