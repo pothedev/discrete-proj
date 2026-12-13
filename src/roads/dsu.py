@@ -1,16 +1,23 @@
 def create_dsu(vertices: list[str]) -> dict:
+    parent = {v: v for v in vertices}
+    rank = {v: 0 for v in parent}
     return {
-        "parent": {v: v for v in vertices},
-        "rank": {v: 0 for v in vertices},
-        "components": len(vertices),
+        "parent": parent,
+        "rank": rank,
+        "components": len(parent),
     }
 
 
 def dsu_find(dsu: dict, x: str) -> str:
     parent = dsu["parent"]
-    if parent[x] != x:
-        parent[x] = dsu_find(dsu, parent[x])
-    return parent[x]
+    root = x
+    while parent[root] != root:
+        root = parent[root]
+    while parent[x] != root:
+        next_node = parent[x]
+        parent[x] = root
+        x = next_node
+    return root
 
 
 def dsu_union(dsu: dict, x: str, y: str) -> bool:
