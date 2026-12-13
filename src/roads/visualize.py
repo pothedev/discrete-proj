@@ -45,7 +45,7 @@ STYLE = {
     CITY:    dict(color="#00b894", marker="s", size=60, label="Місто"),
     CENTER:  dict(color="#f2a600", marker="*", size=260, label="Обласний центр"),
 }
-WORKING_COLOR = "#9a9a9a"
+WORKING_COLOR = "#64748b"
 BLOCKED_COLOR = "#ec4647"
 RESTORED_COLOR = "#008a17"
 CRITICAL_COLOR = "#f47230"
@@ -153,12 +153,18 @@ def draw_network(path, node_types, working, blocked=(), *, coords=None,
     s = _scale(n)
     if use_pyplot:
         import matplotlib.pyplot as plt
-        fig = plt.figure(figsize=(7.5, 5.5), dpi=100)
+        fig = plt.figure(figsize=(8.0, 5.8), dpi=100, facecolor="#ffffff")
+        if fig.canvas.manager is not None:
+            fig.canvas.manager.set_window_title(Path(path).stem)
     else:
-        fig = Figure(figsize=(12, 9), dpi=150)
-    ax = fig.add_subplot()
+        fig = Figure(figsize=(12, 9), dpi=150, facecolor="#ffffff")
+    ax = fig.add_subplot(facecolor="#f8fafc")
     ax.set_aspect("equal", adjustable="datalim")
-    ax.axis("off")
+    ax.set_xticks([])
+    ax.set_yticks([])
+    for spine in ax.spines.values():
+        spine.set_edgecolor("#e2e8f0")
+        spine.set_linewidth(1.0)
 
     # Дороги: спершу фонові, зверху - важливіші
     ax.add_collection(LineCollection(_segments(working, coords), colors=WORKING_COLOR,
@@ -170,7 +176,8 @@ def draw_network(path, node_types, working, blocked=(), *, coords=None,
     # як зелена лінія з помаранчевим контуром.
     if highlight_critical and report.critical_bridges:
         ax.add_collection(LineCollection(_segments(report.critical_bridges, coords),
-                                         colors=CRITICAL_COLOR, linewidths=4.5 * s, zorder=3))
+                                         colors=CRITICAL_COLOR, linewidths=4.8 * s,
+                                         alpha=0.55, capstyle="round", zorder=3))
     ax.add_collection(LineCollection(_segments(restored, coords), colors=RESTORED_COLOR,
                                      linewidths=2.4 * s, zorder=4))
 
@@ -201,18 +208,22 @@ def draw_network(path, node_types, working, blocked=(), *, coords=None,
 
     if n <= LABEL_LIMIT:
         for v, (x, y) in coords.items():
-            ax.annotate(str(v), (x, y), textcoords="offset points", xytext=(6, 6),
-                        fontsize=8, color=TEXT_COLOR, zorder=8)
+            ax.annotate(
+                str(v), (x, y), textcoords="offset points", xytext=(7, 6),
+                fontsize=8.5, fontweight="medium", color=TEXT_COLOR, zorder=8,
+                bbox=dict(boxstyle="round,pad=0.18", facecolor="white", edgecolor="none", alpha=0.82),
+            )
 
     ax.autoscale_view()
-    ax.margins(0.05)
+    ax.margins(0.08)
     ax.legend(handles=_legend_handles(groups, blocked, restored, report, isolated,
                                       highlight_critical),
-              loc="upper left", bbox_to_anchor=(1.01, 1.0), frameon=False, fontsize=9)
+              loc="upper left", bbox_to_anchor=(1.02, 1.0), frameon=True,
+              facecolor="#f8fafc", edgecolor="#e2e8f0", borderpad=0.8, fontsize=9)
     if title is None:
         title = summary_line(n, isolated, report)
-    ax.set_title(title, fontsize=11, color=TEXT_COLOR, loc="left")
-    fig.subplots_adjust(left=0.04, right=0.73, top=0.86, bottom=0.04)
+    ax.set_title(title, fontsize=10.5, fontweight="semibold", color=TEXT_COLOR, loc="left", pad=10)
+    fig.subplots_adjust(left=0.03, right=0.73, top=0.85, bottom=0.04)
 
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
