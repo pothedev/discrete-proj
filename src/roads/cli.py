@@ -6,7 +6,9 @@ from roads.parser import load_graph, save_result
 from roads.graph import working_edges, blocked_edges
 from roads.isolation import analyze
 from roads.kruskal import restore_roads_kruskal
+from roads.prim import restore_roads_prim
 from roads.visualization import draw_before_after
+from roads.vulnerability import analyze_vulnerability, format_report
 
 
 def main():
@@ -22,12 +24,16 @@ def main():
     restore_parser.add_argument("--nodes", required=True, help="Шлях до файлу вершин (CSV)")
     restore_parser.add_argument("--edges", required=True, help="Шлях до файлу ребер (CSV)")
     restore_parser.add_argument("--output", help="Файл для збереження результату")
+    restore_parser.add_argument("--algorithm", choices=["kruskal", "prim"], default="kruskal",
+                                help="Алгоритм відновлення (за замовчуванням kruskal)")
 
     vis_parser = subparsers.add_parser("visualize", help="Візуалізація графа")
     vis_parser.add_argument("--nodes", required=True, help="Шлях до файлу вершин (CSV)")
     vis_parser.add_argument("--edges", required=True, help="Шлях до файлу ребер (CSV)")
     vis_parser.add_argument("--output", required=True,
                             help="Шлях до PNG (буде створено *_before.png і *_after.png)")
+    vis_parser.add_argument("--algorithm", choices=["kruskal", "prim"], default="kruskal",
+                            help="Алгоритм відновлення (за замовчуванням kruskal)")
 
     args = parser.parse_args()
 
@@ -37,6 +43,7 @@ def main():
         print(f"Помилка: {e}", file=sys.stderr)
         sys.exit(1)
 
+    vertices = list(graph["nodes"])
     working = working_edges(graph)
     blocked = blocked_edges(graph)
 
@@ -47,16 +54,26 @@ def main():
             save_result(args.output, result)
 
     elif args.command == "restore":
-        result = restore_roads_kruskal(list(graph["nodes"]), working, blocked)
+        if args.algorithm == "prim":
+            result = restore_roads_prim(vertices, working, blocked)
+        else:
+            result = restore_roads_kruskal(vertices, working, blocked)
         print(result)
         if args.output:
             save_result(args.output, result)
 
     elif args.command == "visualize":
-        result = restore_roads_kruskal(list(graph["nodes"]), working, blocked)
+        if args.algorithm == "prim":
+            result = restore_roads_prim(vertices, working, blocked)
+        else:
+            result = restore_roads_kruskal(vertices, working, blocked)
+
         out = Path(args.output)
         draw_before_after(out.parent, graph["nodes"], working, blocked,
                           result["restored_edges"], prefix=out.stem)
+
+        report = analyze_vulnerability(graph["nodes"], working)
+        print(format_report(report, graph["nodes"]))
         print(f"Збережено у {out.parent}")
 
 
