@@ -111,6 +111,12 @@ python -m roads.cli visualize --nodes data/nodes.csv --edges data/edges.csv --ou
 ```
 *(Додатковий прапорець `--no-show` у `visualize` зберігає PNG без відкриття вікон графіків; `--output` в `analyze` / `restore` записує результат у файл.)*
 
+### Приклад візуалізації (`data/nodes.csv`, `data/edges.csv`)
+
+| До відновлення | Після відновлення |
+|---|---|
+| ![До відновлення](docs/images/graph_before.png) | ![Після відновлення](docs/images/graph_after.png) |
+
 ---
 
 ## Тестування
