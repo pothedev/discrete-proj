@@ -7,7 +7,7 @@ from roads.graph import working_edges, blocked_edges
 from roads.isolation import analyze
 from roads.kruskal import restore_roads_kruskal
 from roads.prim import restore_roads_prim
-from roads.visualization import draw_before_after
+from roads.visualize import draw_before_after
 from roads.vulnerability import analyze_vulnerability, format_report
 
 

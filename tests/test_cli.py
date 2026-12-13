@@ -56,10 +56,19 @@ def test_cli_analyze_and_restore():
             "--output", "temp_graph.png",
         ]
         main()
+        assert os.path.exists("temp_graph_before.png")
+        assert os.path.exists("temp_graph_after.png")
 
     finally:
         sys.argv = old_argv
-        for path in [nodes_file, edges_file, out_file, "temp_graph.png"]:
+        for path in [
+            nodes_file,
+            edges_file,
+            out_file,
+            "temp_graph.png",
+            "temp_graph_before.png",
+            "temp_graph_after.png",
+        ]:
             if os.path.exists(path):
                 os.remove(path)
 
