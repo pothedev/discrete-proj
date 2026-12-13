@@ -21,7 +21,7 @@ node1,node2,length,status
 
 ## Пошук ізольованих населених пунктів (Учасник 2)
 
-Файли: `isolation.py`, `test_isolation.py`.
+Файли: `src/roads/isolation.py`, `tests/test_isolation.py`.
 
 ### Алгоритм
 
@@ -56,7 +56,7 @@ node1,node2,length,status
 ### Використання
 
 ```python
-from isolation import analyze
+from roads.isolation import analyze
 
 types = {"Львів": "center", "Стрий": "city", "Сколе": "village"}
 working = [("Львів", "Стрий", 67)]
@@ -68,7 +68,7 @@ result = analyze(types, working)
 
 ### Тестування
 
-Запуск: `python test_isolation.py`
+Запуск: `python tests/test_isolation.py` (або `pytest tests/test_isolation.py -v`)
 
 Перевірені випадки: усе з'єднано, усе заблоковано, немає центрів, кілька центрів, село з'єднане лише з іншим ізольованим селом, великий граф (100 000 пунктів).
 
