@@ -138,7 +138,7 @@ def compute_layout(node_types, edges, coords=None, seed=0):
 # Малювання
 # ---------------------------------------------------------------------------
 
-def _segments(edges, pos):
+def segments(edges, pos):
     return [(pos[u], pos[v]) for u, v in map(edge_ends, edges)]
 
 
@@ -147,7 +147,7 @@ def _scale(n):
     return float(min(1.0, max(0.12, 6.0 / np.sqrt(max(n, 1)))))
 
 
-def _type_key(node_type):
+def type_key(node_type):
     if is_center(node_type):
         return CENTER
     t = str(node_type).strip().lower()
@@ -191,18 +191,18 @@ def draw_network(path, node_types, working, blocked=(), *, coords=None,
         spine.set_linewidth(1.0)
 
     # Дороги: спершу фонові, зверху - важливіші
-    ax.add_collection(LineCollection(_segments(working, coords), colors=WORKING_COLOR,
+    ax.add_collection(LineCollection(segments(working, coords), colors=WORKING_COLOR,
                                      linewidths=1.6 * s, zorder=1))
-    ax.add_collection(LineCollection(_segments(blocked, coords), colors=BLOCKED_COLOR,
+    ax.add_collection(LineCollection(segments(blocked, coords), colors=BLOCKED_COLOR,
                                      linewidths=1.6 * s, linestyles=(0, (4, 3)), zorder=2))
     # Критичні дороги - широкою помаранчевою смугою; відновлені - зеленою
     # лінією поверх неї. Відновлена дорога, що лишилася мостом, виглядає
     # як зелена лінія з помаранчевим контуром.
     if highlight_critical and report.critical_bridges:
-        ax.add_collection(LineCollection(_segments(report.critical_bridges, coords),
+        ax.add_collection(LineCollection(segments(report.critical_bridges, coords),
                                          colors=CRITICAL_COLOR, linewidths=4.8 * s,
                                          alpha=0.55, capstyle="round", zorder=3))
-    ax.add_collection(LineCollection(_segments(restored, coords), colors=RESTORED_COLOR,
+    ax.add_collection(LineCollection(segments(restored, coords), colors=RESTORED_COLOR,
                                      linewidths=2.4 * s, zorder=4))
 
     # Ореоли під маркерами: критичні пункти та ізольовані пункти
@@ -221,7 +221,7 @@ def draw_network(path, node_types, working, blocked=(), *, coords=None,
     # Пункти за типами
     groups = {}
     for v, t in node_types.items():
-        groups.setdefault(_type_key(t), []).append(v)
+        groups.setdefault(type_key(t), []).append(v)
     for t in (VILLAGE, CITY, CENTER):
         if t in groups:
             st = STYLE[t]
@@ -240,7 +240,7 @@ def draw_network(path, node_types, working, blocked=(), *, coords=None,
 
     ax.autoscale_view()
     ax.margins(0.08)
-    ax.legend(handles=_legend_handles(groups, blocked, restored, report, isolated,
+    ax.legend(handles=legend_handles(groups, blocked, restored, report, isolated,
                                       highlight_critical),
               loc="upper left", bbox_to_anchor=(1.02, 1.0), frameon=True,
               facecolor="#f8fafc", edgecolor="#e2e8f0", borderpad=0.8, fontsize=9)
@@ -261,7 +261,7 @@ def summary_line(n, isolated, report):
             f"критичних пунктів: {len(report.critical_points)}")
 
 
-def _legend_handles(groups, blocked, restored, report, isolated, highlight_critical):
+def legend_handles(groups, blocked, restored, report, isolated, highlight_critical):
     handles = []
     for t in (VILLAGE, CITY, CENTER):
         if t in groups:

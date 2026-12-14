@@ -179,7 +179,7 @@ def test_unknown_center():
     raise Exception("ValueError should be raised for unknown center")
 
 
-def _random_graph(rng, integer_lengths):
+def random_graph(rng, integer_lengths):
     """Random graph: V in [1, 25], random pairs, each road working or blocked."""
     n = rng.randint(1, 25)
     vertices = [f"v{i}" for i in range(n)]
@@ -204,11 +204,11 @@ def _random_graph(rng, integer_lengths):
     return vertices, working_edges, blocked_edges
 
 
-def _check_random_graphs(integer_lengths, seed):
+def check_random_graphs(integer_lengths, seed):
     rng = random.Random(seed)
 
     for _ in range(300):
-        vertices, working, blocked = _random_graph(rng, integer_lengths)
+        vertices, working, blocked = random_graph(rng, integer_lengths)
 
         prim = restore_roads_prim(vertices, working, blocked)
         kruskal = restore_roads_kruskal(vertices, working, blocked)
@@ -234,11 +234,11 @@ def _check_random_graphs(integer_lengths, seed):
 
 
 def test_random_graphs_integer_lengths():
-    _check_random_graphs(integer_lengths=True, seed=1)
+    check_random_graphs(integer_lengths=True, seed=1)
 
 
 def test_random_graphs_float_lengths():
-    _check_random_graphs(integer_lengths=False, seed=2)
+    check_random_graphs(integer_lengths=False, seed=2)
 
 
 def run_tests():

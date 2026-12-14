@@ -2,19 +2,19 @@ from typing import Any
 from roads.dsu import create_dsu, dsu_find, dsu_union
 
 
-def _edge_endpoints(edge: Any) -> tuple[str, str]:
+def edge_endpoints(edge: Any) -> tuple[str, str]:
     if isinstance(edge, dict):
         return str(edge["u"]), str(edge["v"])
     return str(edge[0]), str(edge[1])
 
 
-def _edge_length(edge: Any) -> float:
+def edge_length(edge: Any) -> float:
     if isinstance(edge, dict):
         return float(edge["length"])
     return float(edge[2])
 
 
-def _extract_components(dsu: dict) -> list[list[str]]:
+def extract_components(dsu: dict) -> list[list[str]]:
     groups: dict[str, list[str]] = {}
     for vertex in dsu["parent"]:
         root = dsu_find(dsu, vertex)
@@ -54,11 +54,11 @@ def restore_roads_kruskal(
     dsu = create_dsu(vertices)
 
     for edge in working_edges:
-        u, v = _edge_endpoints(edge)
+        u, v = edge_endpoints(edge)
         if u != v and u in dsu["parent"] and v in dsu["parent"]:
             dsu_union(dsu, u, v)
 
-    sorted_blocked = sorted(blocked_edges, key=_edge_length)
+    sorted_blocked = sorted(blocked_edges, key=edge_length)
 
     restored_edges: list[Any] = []
     total_length = 0.0
@@ -66,12 +66,12 @@ def restore_roads_kruskal(
     for edge in sorted_blocked:
         if dsu["components"] <= 1:
             break
-        u, v = _edge_endpoints(edge)
+        u, v = edge_endpoints(edge)
         if u != v and u in dsu["parent"] and v in dsu["parent"] and dsu_union(dsu, u, v):
             restored_edges.append(edge)
-            total_length += _edge_length(edge)
+            total_length += edge_length(edge)
 
-    components = _extract_components(dsu)
+    components = extract_components(dsu)
     is_fully_connected = dsu["components"] <= 1
     unreachable_components = 0 if is_fully_connected else dsu["components"]
     if is_fully_connected:

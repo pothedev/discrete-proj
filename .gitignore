@@ -3,5 +3,7 @@ __pycache__/
 .venv/
 .idea/
 .vscode/
+.env
+out/
 out/
 out/

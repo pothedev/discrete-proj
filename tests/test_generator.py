@@ -2,7 +2,7 @@ import csv
 import tempfile
 from pathlib import Path
 
-from roads.generator import generate_network, write_csv
+from roads.generator import generate_network, generate_real_network, write_csv
 from roads.vulnerability import CENTER, analyze_vulnerability
 
 
@@ -53,6 +53,18 @@ def test_write_csv_roundtrip():
         assert len(edge_rows) == len(net.working) + len(net.blocked)
         assert {"id", "type", "x", "y"}.issubset(node_rows[0].keys())
         assert {"from", "to", "length", "status"}.issubset(edge_rows[0].keys())
+
+
+def test_generate_real_network_from_catalog():
+    net = generate_real_network(30, blocked_ratio=0.3, extra_ratio=0.3, seed=7)
+    assert len(net.node_types) == 30
+    assert any(t == CENTER for t in net.node_types.values())
+    total_edges = len(net.working) + len(net.blocked)
+    assert total_edges >= 29
+    assert len(net.blocked) == round(0.3 * total_edges)
+    # Real Ukrainian coordinates (lon 22..41, lat 44..53)
+    for lon, lat in net.coords.values():
+        assert 22.0 <= lon <= 41.0 and 44.0 <= lat <= 53.0
 
 
 def test_generate_large_network_20k():

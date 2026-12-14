@@ -12,7 +12,10 @@
 discrete-proj/
 ├── data/
 │   ├── nodes.csv                 # приклад CSV-файлу вершин
-│   └── edges.csv                 # приклад CSV-файлу доріг
+│   ├── edges.csv                 # приклад CSV-файлу доріг
+│   ├── ukraine_cities.csv        # каталог зі 100 реальних міст України (з координатами)
+│   ├── ukraine_nodes.csv         # демонстраційний датасет на 40 міст України
+│   └── ukraine_edges.csv         # дороги для демонстраційного датасету
 ├── src/roads/
 │   ├── graph.py                  # представлення графа (список суміжності)
 │   ├── parser.py                 # парсинг і валідація CSV, збереження результатів
@@ -24,7 +27,8 @@ discrete-proj/
 │   ├── test_prim.py              # тести для алгоритму Прима та порівняння з Крускалом
 │   ├── vulnerability.py          # пошук мостів і точок зчеплення (Тар'ян, DFS)
 │   ├── visualize.py              # візуалізація мережі до/після у PNG
-│   └── generator.py              # генератор випадкових дорожніх мереж (до 10^5 вершин)
+│   ├── map_view.py               # інтерактивна геокарта на PyQt6 + Mapbox GL JS
+│   └── generator.py              # генератор випадкових і реальних дорожніх мереж
 ├── tests/
 │   ├── test_graph.py
 │   ├── test_parser.py
@@ -33,7 +37,8 @@ discrete-proj/
 │   ├── test_kruskal.py
 │   ├── test_vulnerability.py
 │   ├── test_generator.py
-│   └── test_visualize.py
+│   ├── test_visualize.py
+│   └── test_map_view.py
 ├── Makefile                      # зручні команди для запуску та тестування
 └── README.md
 ```
@@ -48,6 +53,9 @@ discrete-proj/
 ---
 
 ## Реалізовані алгоритми та принципи дискретної математики
+
+* **Із курсу дискретної математики:** використано пошук у ширину (**BFS** — для знаходження ізольованих пунктів і найкоротших шляхів у ребрах) та пошук у глибину (**DFS** у модифікації Тар'яна з мітками `tin` і `low` для виявлення мостів і точок зчеплення).
+* **Додатково (поза межами курсу) вивчили та реалізували:** алгоритм **Крускала**, алгоритм **Прима** та структуру даних **DSU** (система неперетинних множин зі стисненням шляхів і об'єднанням за рангом).
 
 ### 1. Модель графа та валідація (`graph.py`, `parser.py`)
 * Неорієнтований зважений граф зберігається як **список суміжності** (`{"nodes": ..., "edges": ...}`).
@@ -78,38 +86,76 @@ discrete-proj/
 
 ### 5. Аналіз вразливості, візуалізація та генератор (`vulnerability.py`, `visualize.py`, `generator.py`)
 * **Мости і точки зчеплення (`vulnerability.py`):** ітеративний обхід DFS (алгоритм Тар'яна з мітками `tin` і `low`) за час $O(V + E)$ (працює без переповнення стека до $V = 10^5$, коректно обробляє паралельні дороги за ID ребра). Додатково підраховується, скільки населених пунктів втратять зв'язок з **усіма** центрами при виході з ладу кожного мосту чи точки зчеплення.
-* **Візуалізація (`visualize.py`):** силовий алгоритм Фрюхтермана–Рейнгольда (або координати з CSV), малювання графа **до** та **після** відновлення з однаковими координатами, збереження у PNG та інтерактивний показ через `matplotlib`.
-* **Генератор (`generator.py`):** будує реалістичні планарні-подібні мережі (до $10^5$ вершин) за допомогою просторової сітки клітинок.
+* **Візуалізація (`visualize.py`, `map_view.py`):** силовий алгоритм Фрюхтермана–Рейнгольда (або координати з CSV), малювання графа **до** та **після** відновлення з однаковими координатами та векторними іконками (`matplotlib`). Додатково реалізовано інтерактивну геокарту на **PyQt6 + Mapbox GL JS** (`map_view.py`) з 4 етапами (`Мережа → BFS → Вразливість → Відновлення`), контурами ізольованих компонент (опукла оболонка) та підказками при кліку.
+* **Генератор (`generator.py`):** будує реалістичні планарні-подібні мережі (до $10^5$ вершин) за допомогою просторової сітки клітинок; у режимі `--real` вибирає реальні міста з `data/ukraine_cities.csv` із реальними відстанями за формулою Гаверсинуса та перевіркою перетину моря.
 
 ---
 
 ## Встановлення та запуск
 
-Залежності для візуалізації та роботи з масивами:
+Залежності для візуалізації та інтерактивної карти:
 ```bash
-pip install matplotlib numpy
+pip install matplotlib numpy PyQt6 PyQt6-WebEngine
 ```
 
-### Швидкі команди (`Makefile`)
+### Варіант 1. Швидкі команди через `Makefile`
+Якщо у вас встановлено `make`, можна користуватися короткими командами нижче (на Linux/macOS `make` зазвичай вже є; на Windows його можна встановити через `winget install GnuWin32.Make` або `choco install make`, або ж використати Варіант 2 без `make`).
+
 ```bash
-make test       # запустити всі 57 тестів
-make analyze    # пошук ізольованих пунктів (BFS)
-make restore    # пошук доріг для відновлення (ALGO=kruskal або ALGO=prim)
-make visualize  # зберегти *_before.png / *_after.png та відкрити графіки
-make generate   # згенерувати тестову мережу (N=100, BLOCKED=0.25, SEED=7)
-make clean      # видалити папку out/
+make test           # запустити всі 61 тест
+make analyze        # пошук ізольованих пунктів (BFS)
+make restore        # пошук доріг для відновлення (ALGO=kruskal або ALGO=prim)
+make visualize      # зберегти *_before.png / *_after.png та відкрити графіки
+make map            # відкрити інтерактивну карту PyQt6 + Mapbox
+make generate       # згенерувати випадкову мережу (N=100, BLOCKED=0.25, SEED=7)
+make generate-real  # згенерувати мережу з реальних міст України (data/ukraine_cities.csv)
+make clean          # видалити папку out/
 ```
 
-### Запуск через Python (PowerShell / CLI)
+**Параметри `Makefile` (можна передавати до будь-якої команди):**
+* `NODES=<шлях>` — CSV вершин (за замовчуванням `out/nodes.csv`, якщо папка `out/` існує, інакше `data/nodes.csv`)
+* `EDGES=<шлях>` — CSV ребер (за замовчуванням `out/edges.csv` або `data/edges.csv`)
+* `ALGO=kruskal|prim` — алгоритм відновлення (типово `kruskal`)
+* `OUT=<шлях.png>` — префікс вихідних PNG для `visualize` (типово `out/graph.png`)
+* `N=<число>` — кількість пунктів для `generate` / `generate-real` (типово `100`)
+* `BLOCKED=<0..1>` — частка заблокованих доріг (типово `0.25`)
+* `SEED=<число>` — зерно генератора випадковості (типово `7`)
+
+Приклад із параметрами:
+```bash
+make generate-real N=35 BLOCKED=0.4 SEED=12
+make restore ALGO=prim NODES=data/ukraine_nodes.csv EDGES=data/ukraine_edges.csv
+```
+
+### Варіант 2. Запуск напряму через Python CLI (без `make`)
+Якщо `make` не встановлено, усі команди запускаються напряму через `python -m roads.cli` (та `python -m roads.generator`):
+
 ```powershell
 $env:PYTHONPATH="src"
 
-python -m roads.cli analyze --nodes data/nodes.csv --edges data/edges.csv
-python -m roads.cli restore --nodes data/nodes.csv --edges data/edges.csv --algorithm kruskal
-python -m roads.cli restore --nodes data/nodes.csv --edges data/edges.csv --algorithm prim
-python -m roads.cli visualize --nodes data/nodes.csv --edges data/edges.csv --output out/graph.png
+# 1. Аналіз ізольованих пунктів (BFS)
+python -m roads.cli analyze --nodes data/ukraine_nodes.csv --edges data/ukraine_edges.csv --output out/analyze.txt
+
+# 2. Відновлення доріг (Kruskal або Prim)
+python -m roads.cli restore --nodes data/ukraine_nodes.csv --edges data/ukraine_edges.csv --algorithm kruskal --output out/restore.txt
+python -m roads.cli restore --nodes data/ukraine_nodes.csv --edges data/ukraine_edges.csv --algorithm prim
+
+# 3. Візуалізація у PNG + вікна matplotlib + звіт вразливості
+python -m roads.cli visualize --nodes data/nodes.csv --edges data/edges.csv --output out/graph.png --algorithm kruskal
+
+# 4. Інтерактивна карта PyQt6 + Mapbox
+python -m roads.cli map --nodes data/ukraine_nodes.csv --edges data/ukraine_edges.csv --algorithm kruskal
+
+# 5. Генератор мереж (випадкові точки або реальні міста з --real)
+python -m roads.generator -n 100 --blocked 0.25 --seed 7 --nodes out/nodes.csv --edges out/edges.csv
+python -m roads.generator --real -n 35 --blocked 0.4 --seed 7 --nodes out/nodes.csv --edges out/edges.csv
 ```
-*(Додатковий прапорець `--no-show` у `visualize` зберігає PNG без відкриття вікон графіків; `--output` в `analyze` / `restore` записує результат у файл.)*
+
+**Основні прапорці CLI:**
+* `roads.cli analyze` / `restore`: `--nodes`, `--edges`, `--output` *(необов'язковий файл звіту)*, `--algorithm kruskal|prim` *(для `restore`)*.
+* `roads.cli visualize`: `--nodes`, `--edges`, `--output` *(шлях до PNG)*, `--algorithm kruskal|prim`, `--no-show` *(зберегти PNG без відкриття вікон)*.
+* `roads.cli map`: `--nodes`, `--edges`, `--algorithm kruskal|prim`, `--token` *(Mapbox token; також береться з `MAPBOX_TOKEN` або `.env`)*.
+* `roads.generator`: `-n` / `--vertices`, `--blocked`, `--extra`, `--centers`, `--cities`, `--seed`, `--real` *(брати реальні міста)*, `--cities-file`, `--nodes`, `--edges`.
 
 ### Приклад візуалізації (`data/nodes.csv`, `data/edges.csv`)
 
@@ -127,7 +173,7 @@ python -m roads.cli visualize --nodes data/nodes.csv --edges data/edges.csv --ou
 
 ## Тестування
 
-У проєкті реалізовано **57 тестів** у 9 модулях (`test_graph`, `test_parser`, `test_cli`, `test_isolation`, `test_kruskal`, `test_prim`, `test_vulnerability`, `test_generator`, `test_visualize`), які покривають:
+У проєкті реалізовано **61 тест** у 10 модулях (`test_graph`, `test_parser`, `test_cli`, `test_isolation`, `test_kruskal`, `test_prim`, `test_vulnerability`, `test_generator`, `test_visualize`, `test_map_view`), які покривають:
 * граничні випадки (порожній граф, одна вершина, відсутність центрів, усі дороги заблоковані або вже зв'язні, петлі та паралельні дороги, некоректні CSV);
 * порівняння Крускала з повним перебором (brute force) на малих графах і збіг Прима та Крускала на 600 випадкових графах;
 * мости й точки зчеплення на відомих графах (ланцюг, цикл, дерево);
@@ -137,13 +183,11 @@ python -m roads.cli visualize --nodes data/nodes.csv --edges data/edges.csv --ou
 
 ## Розподіл роботи в команді
 
-* **Шайдарова Аліса (
-shaidarovapn) (`feature/graph`):** структура графа (`graph.py`), CSV-парсер із валідацією (`parser.py`), CLI на `argparse` (`cli.py`) та тести.
-* **Цивелюк Єва (ytsyveliuk) (`isolation`):** пошук ізольованих пунктів через multi-source BFS, групування компонент і відстані до центрів (`isolation.py`), тести.
-* **Порошинська Мілана (pothedev) (`feature/kruskal`):** DSU з path compression і union by rank (`dsu.py`), алгоритм Крускала (`kruskal.py`), порівняння з повним перебором, тести на великих графах, фінальна інтеграція в `main` та `Makefile`.
-* **Мовчанюк Діана (dianamov8) (`feature/prim`):** алгоритм Прима на бінарній купі (`prim.py`), постановка `prim_to_centers`, перехресна перевірка з Крускалом, тести.
-* **Угрин Захар (zahariy-uhryn
-) (`feature/generator`):** пошук мостів і точок зчеплення (`vulnerability.py`), візуалізація до/після (`visualize.py`), генератор великих графів (`generator.py`), тести.
+* **Шайдарова Аліса (shaidarovapn) (`feature/graph`):** структура графа (`graph.py`), CSV-парсер із валідацією (`parser.py`), CLI-інтерфейс на `argparse` (`cli.py`) та юніт-тести для валідації і команд.
+* **Цивелюк Єва (ytsyveliuk) (`isolation`):** пошук ізольованих пунктів через multi-source BFS, групування компонент і розрахунок відстаней (`isolation.py`), тестування до 100 000 вершин.
+* **Порошинська Мілана (pothedev) (`feature/kruskal`):** DSU (`dsu.py`), алгоритм Крускала (`kruskal.py`), тести (brute force і великі графи), інтерактивна карта (`map_view.py`), інтеграція та `Makefile`.
+* **Мовчанюк Діана (dianamov8) (`feature/prim`):** алгоритм Прима на бінарній купі (`prim.py`), задача `prim_to_centers`, порівняння з Крускалом на 600 графах та юніт-тести.
+* **Угрин Захарій (zahariy-uhryn) (`feature/generator`):** пошук мостів і точок зчеплення (`vulnerability.py`), візуалізація у PNG (`visualize.py`), генератор мереж (`generator.py`) та тести.
 
 ---
 

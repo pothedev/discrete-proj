@@ -136,7 +136,7 @@ def generate_network(n, blocked_ratio=0.2, extra_ratio=0.3, center_ratio=0.01,
     # нереалістичних доріг через усю область.
     def snake(i):
         x, y = points[i]
-        band = int(y // grid.cell)
+        band = -int(y // grid.cell)
         return band, x if band % 2 == 0 else -x
     order = sorted(range(n), key=snake)
     for idx in order:
@@ -157,6 +157,113 @@ def generate_network(n, blocked_ratio=0.2, extra_ratio=0.3, center_ratio=0.01,
     net = RoadNetwork(
         node_types=dict(zip(names, types)),
         coords={names[i]: (round(points[i][0], 2), round(points[i][1], 2)) for i in range(n)},
+    )
+    for i, e in enumerate(edges):
+        (net.blocked if i in blocked_ids else net.working).append(e)
+    return net
+
+
+def _haversine_km(p1, p2):
+    """Відстань у кілометрах між (lon1, lat1) і (lon2, lat2)."""
+    lon1, lat1 = map(math.radians, p1)
+    lon2, lat2 = map(math.radians, p2)
+    dlat = lat2 - lat1
+    dlon = lon2 - lon1
+    a = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
+    return 2.0 * 6371.0 * math.asin(min(1.0, math.sqrt(a)))
+
+
+def _crosses_sea(p1, p2):
+    """Перевіряє, чи пряма між двома містами не проходить через Чорне або Азовське море."""
+    for t in (0.25, 0.4, 0.5, 0.6, 0.75):
+        lon = p1[0] + (p2[0] - p1[0]) * t
+        lat = p1[1] + (p2[1] - p1[1]) * t
+        # Чорне море (між Одесою/Буджаком і Кримом)
+        if 30.8 < lon < 33.5 and lat < 46.45:
+            return True
+        # Азовське море (між Кримом і Бердянськом/Маріуполем)
+        if 34.7 < lon < 37.3 and lat < 46.45:
+            return True
+    return False
+
+
+def generate_real_network(
+    n,
+    blocked_ratio=0.2,
+    extra_ratio=0.3,
+    cities_path="data/ukraine_cities.csv",
+    seed=None,
+):
+    """Згенерувати мережу з n випадкових реальних міст України (із реальними км)."""
+    if n < 1:
+        raise ValueError("Кількість вершин має бути >= 1")
+    if not 0 <= blocked_ratio <= 1:
+        raise ValueError("Частка заблокованих доріг має бути від 0 до 1")
+
+    with open(cities_path, "r", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    if n > len(rows):
+        raise ValueError(f"У каталозі лише {len(rows)} міст, запитано {n}")
+
+    rng = random.Random(seed)
+    chosen = rng.sample(rows, n)
+    # Гарантуємо принаймні 1 обласний центр
+    if not any(r["type"].strip() == CENTER for r in chosen):
+        centers_pool = [r for r in rows if r["type"].strip() == CENTER]
+        if centers_pool:
+            chosen[0] = rng.choice(centers_pool)
+
+    names = [r["name"].strip() for r in chosen]
+    types = [r["type"].strip() for r in chosen]
+    points = [(float(r["x"]), float(r["y"])) for r in chosen]
+
+    grid = _Grid(cell=0.6)
+    max_ring = 40
+    pairs = set()
+    edges = []
+
+    def connect(a, b):
+        pairs.add((min(a, b), max(a, b)))
+        length = max(1.0, round(_haversine_km(points[a], points[b]), 1))
+        edges.append((names[a], names[b], length))
+
+    def snake(i):
+        x, y = points[i]
+        band = -int(y // grid.cell)
+        return band, x if band % 2 == 0 else -x
+
+    for idx in sorted(range(n), key=snake):
+        if grid.cells:
+            target = grid.nearest(
+                points[idx],
+                points,
+                max_ring,
+                accept=lambda i: not _crosses_sea(points[idx], points[i]),
+            )
+            if target is None:
+                target = grid.nearest(points[idx], points, max_ring)
+            connect(idx, target)
+        grid.add(idx, points[idx])
+
+    for _ in range(int(extra_ratio * n)):
+        a = rng.randrange(n)
+        b = grid.nearest(
+            points[a],
+            points,
+            max_ring=6,
+            accept=lambda i: (
+                i != a
+                and (min(a, i), max(a, i)) not in pairs
+                and not _crosses_sea(points[a], points[i])
+            ),
+        )
+        if b is not None:
+            connect(a, b)
+
+    blocked_ids = set(rng.sample(range(len(edges)), round(blocked_ratio * len(edges))))
+    net = RoadNetwork(
+        node_types=dict(zip(names, types)),
+        coords={names[i]: (round(points[i][0], 5), round(points[i][1], 5)) for i in range(n)},
     )
     for i, e in enumerate(edges):
         (net.blocked if i in blocked_ids else net.working).append(e)
@@ -196,12 +303,21 @@ def main(argv=None):
     parser.add_argument("--cities", type=float, default=0.1,
                         help="частка міст (типово 0.1)")
     parser.add_argument("--seed", type=int, default=None, help="зерно для відтворюваності")
+    parser.add_argument("--real", action="store_true",
+                        help="вибрати реальні міста України з каталогу замість випадкових точок")
+    parser.add_argument("--cities-file", default="data/ukraine_cities.csv",
+                        help="CSV-каталог реальних міст з координатами (типово data/ukraine_cities.csv)")
     parser.add_argument("--nodes", default="nodes.csv", help="куди записати вершини")
     parser.add_argument("--edges", default="edges.csv", help="куди записати дороги")
     args = parser.parse_args(argv)
 
-    net = generate_network(args.vertices, args.blocked, args.extra,
-                           args.centers, args.cities, args.seed)
+    if args.real:
+        net = generate_real_network(
+            args.vertices, args.blocked, args.extra, args.cities_file, args.seed
+        )
+    else:
+        net = generate_network(args.vertices, args.blocked, args.extra,
+                               args.centers, args.cities, args.seed)
     write_csv(net, args.nodes, args.edges)
     print(f"Згенеровано {len(net.node_types)} пунктів, "
           f"{len(net.working)} робочих і {len(net.blocked)} заблокованих доріг.")

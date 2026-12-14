@@ -12,7 +12,7 @@ from roads.visualize import draw_before_after
 from roads.vulnerability import analyze_vulnerability, format_report
 
 
-def _style(text: str, code: str) -> str:
+def style(text: str, code: str) -> str:
     if not sys.stdout.isatty():
         return text
     if os.name == "nt":
@@ -20,42 +20,42 @@ def _style(text: str, code: str) -> str:
     return f"\033[{code}m{text}\033[0m"
 
 
-def _header(title: str) -> None:
-    print(_style(f"\n=== {title} ===", "1;36"))
+def header(title: str) -> None:
+    print(style(f"\n=== {title} ===", "1;36"))
 
 
-def _print_analyze(result: dict) -> None:
-    _header("Аналіз зв'язності (BFS)")
+def print_analyze(result: dict) -> None:
+    header("Аналіз зв'язності (BFS)")
     isolated = result["isolated"]
     if not isolated:
-        print(_style("Усі населені пункти мають зв'язок з обласним центром.", "32"))
+        print(style("Усі населені пункти мають зв'язок з обласним центром.", "32"))
     else:
-        print(_style(f"Ізольовані пункти ({len(isolated)}): ", "1;31") + ", ".join(isolated))
-        print(_style("Компоненти ізольованих:", "33"))
+        print(style(f"Ізольовані пункти ({len(isolated)}): ", "1;31") + ", ".join(isolated))
+        print(style("Компоненти ізольованих:", "33"))
         for comp in result["components"]:
             print(f"  - {', '.join(comp)}")
 
     if result["distances"]:
-        print(_style("Відстані до найближчого центру (у дорогах):", "1;34"))
+        print(style("Відстані до найближчого центру (у дорогах):", "1;34"))
         for node, dist in result["distances"].items():
             print(f"  {node}: {dist}")
 
 
-def _print_restore(result: dict, algorithm: str) -> None:
-    _header(f"Відновлення доріг ({algorithm.upper()})")
+def print_restore(result: dict, algorithm: str) -> None:
+    header(f"Відновлення доріг ({algorithm.upper()})")
     edges = result["restored_edges"]
     if not edges:
-        print(_style("Відновлення не потрібне — мережа вже зв'язна.", "32"))
+        print(style("Відновлення не потрібне — мережа вже зв'язна.", "32"))
     else:
-        print(_style(f"Дороги для відновлення ({len(edges)}):", "1;32"))
+        print(style(f"Дороги для відновлення ({len(edges)}):", "1;32"))
         for u, v, length in edges:
             print(f"  + {u} — {v} ({length:g})")
-    print(_style(f"Сумарна довжина: {result['total_length']:g}", "1;37"))
+    print(style(f"Сумарна довжина: {result['total_length']:g}", "1;37"))
 
     if result["is_fully_connected"]:
-        print(_style("Статус: граф повністю зв'язний.", "32"))
+        print(style("Статус: граф повністю зв'язний.", "32"))
     else:
-        print(_style(f"Увага: {result['message']}", "33"))
+        print(style(f"Увага: {result['message']}", "33"))
 
 
 def main():
@@ -84,12 +84,19 @@ def main():
     vis_parser.add_argument("--no-show", action="store_true",
                             help="Не відкривати вікна графіків після збереження")
 
+    map_parser = subparsers.add_parser("map", help="Інтерактивна карта на PyQt6 + Mapbox")
+    map_parser.add_argument("--nodes", required=True, help="Шлях до файлу вершин (CSV)")
+    map_parser.add_argument("--edges", required=True, help="Шлях до файлу ребер (CSV)")
+    map_parser.add_argument("--algorithm", choices=["kruskal", "prim"], default="kruskal",
+                            help="Алгоритм відновлення (за замовчуванням kruskal)")
+    map_parser.add_argument("--token", help="Mapbox access token (або MAPBOX_TOKEN у .env)")
+
     args = parser.parse_args()
 
     try:
         graph = load_graph(args.nodes, args.edges)
     except (ValueError, FileNotFoundError) as e:
-        print(_style(f"Помилка: {e}", "1;31"), file=sys.stderr)
+        print(style(f"Помилка: {e}", "1;31"), file=sys.stderr)
         sys.exit(1)
 
     vertices = list(graph["nodes"])
@@ -98,20 +105,20 @@ def main():
 
     if args.command == "analyze":
         result = analyze(graph["nodes"], working)
-        _print_analyze(result)
+        print_analyze(result)
         if args.output:
             save_result(args.output, result)
-            print(_style(f"Збережено у {args.output}", "32"))
+            print(style(f"Збережено у {args.output}", "32"))
 
     elif args.command == "restore":
         if args.algorithm == "prim":
             result = restore_roads_prim(vertices, working, blocked)
         else:
             result = restore_roads_kruskal(vertices, working, blocked)
-        _print_restore(result, args.algorithm)
+        print_restore(result, args.algorithm)
         if args.output:
             save_result(args.output, result)
-            print(_style(f"Збережено у {args.output}", "32"))
+            print(style(f"Збережено у {args.output}", "32"))
 
     elif args.command == "visualize":
         if args.algorithm == "prim":
@@ -126,10 +133,25 @@ def main():
             show=not args.no_show,
         )
 
-        _header("Візуалізація та аналіз вразливості")
+        header("Візуалізація та аналіз вразливості")
         report = analyze_vulnerability(graph["nodes"], working)
         print(format_report(report, graph["nodes"]))
-        print(_style(f"Збережено: {before_path}, {after_path}", "32"))
+        print(style(f"Збережено: {before_path}, {after_path}", "32"))
+
+    elif args.command == "map":
+        from roads.map_view import launch_map_window, load_node_coords
+
+        if args.algorithm == "prim":
+            result = restore_roads_prim(vertices, working, blocked)
+        else:
+            result = restore_roads_kruskal(vertices, working, blocked)
+
+        print_restore(result, args.algorithm)
+        launch_map_window(
+            graph["nodes"], working, blocked, result["restored_edges"],
+            token=args.token, algorithm=args.algorithm,
+            coords=load_node_coords(args.nodes),
+        )
 
 
 if __name__ == "__main__":

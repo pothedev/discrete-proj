@@ -6,7 +6,7 @@ from typing import Any
 from roads.kruskal import restore_roads_kruskal
 
 
-def _edge_endpoints(edge: Any) -> tuple[str, str]:
+def edge_endpoints(edge: Any) -> tuple[str, str]:
     """Get the endpoints of an edge."""
     if isinstance(edge, dict):
         return str(edge["u"]), str(edge["v"])
@@ -14,7 +14,7 @@ def _edge_endpoints(edge: Any) -> tuple[str, str]:
     return str(edge[0]), str(edge[1])
 
 
-def _edge_length(edge: Any) -> float:
+def edge_length(edge: Any) -> float:
     """Get the length of an edge."""
     if isinstance(edge, dict):
         return float(edge["length"])
@@ -22,7 +22,7 @@ def _edge_length(edge: Any) -> float:
     return float(edge[2])
 
 
-def _create_graph(
+def create_graph(
     vertices: list[str],
     working_edges: list[Any],
     blocked_edges: list[Any]
@@ -35,15 +35,15 @@ def _create_graph(
         graph[vertex] = []
 
     for edge in working_edges:
-        u, v = _edge_endpoints(edge)
+        u, v = edge_endpoints(edge)
 
         if u in graph and v in graph and u != v:
             graph[u].append((v, edge, 0, True))
             graph[v].append((u, edge, 0, True))
 
     for edge in blocked_edges:
-        u, v = _edge_endpoints(edge)
-        length = _edge_length(edge)
+        u, v = edge_endpoints(edge)
+        length = edge_length(edge)
 
         if u in graph and v in graph and u != v:
             graph[u].append((v, edge, length, False))
@@ -52,7 +52,7 @@ def _create_graph(
     return graph
 
 
-def _add_edges(graph: dict, vertex: str, heap: list, counter) -> None:
+def add_edges(graph: dict, vertex: str, heap: list, counter) -> None:
     """Add neighboring edges to the priority queue."""
 
     for neighbor, edge, weight, working in graph[vertex]:
@@ -92,7 +92,7 @@ def restore_roads_prim(
             "message": "",
         }
 
-    graph = _create_graph(
+    graph = create_graph(
         vertices,
         working_edges,
         blocked_edges
@@ -114,7 +114,7 @@ def restore_roads_prim(
         visited.add(vertex)
 
         heap = []
-        _add_edges(graph, vertex, heap, counter)
+        add_edges(graph, vertex, heap, counter)
 
         while heap:
             weight, _, neighbor, edge, working = heapq.heappop(heap)
@@ -128,7 +128,7 @@ def restore_roads_prim(
                 restored_edges.append(edge)
                 total_length += weight
 
-            _add_edges(graph, neighbor, heap, counter)
+            add_edges(graph, neighbor, heap, counter)
 
     is_fully_connected = components == 1
 
@@ -166,7 +166,7 @@ def prim_to_centers(
     - unreachable_vertices
     """
 
-    graph = _create_graph(
+    graph = create_graph(
         vertices,
         working_edges,
         blocked_edges
@@ -185,7 +185,7 @@ def prim_to_centers(
 
     # Add edges from all regional centers.
     for center in centers:
-        _add_edges(graph, center, heap, counter)
+        add_edges(graph, center, heap, counter)
 
     while heap:
         weight, _, neighbor, edge, working = heapq.heappop(heap)
@@ -199,7 +199,7 @@ def prim_to_centers(
             restored_edges.append(edge)
             total_length += weight
 
-        _add_edges(graph, neighbor, heap, counter)
+        add_edges(graph, neighbor, heap, counter)
 
     unreachable_vertices = set(vertices) - visited
 
