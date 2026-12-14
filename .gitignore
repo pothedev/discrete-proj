@@ -5,5 +5,4 @@ __pycache__/
 .vscode/
 .env
 out/
-out/
-out/
+src/roads/map.html
