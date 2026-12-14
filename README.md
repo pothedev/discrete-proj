@@ -142,7 +142,7 @@ shaidarovapn) (`feature/graph`):** структура графа (`graph.py`), C
 * **Цивелюк Єва (ytsyveliuk) (`isolation`):** пошук ізольованих пунктів через multi-source BFS, групування компонент і відстані до центрів (`isolation.py`), тести.
 * **Порошинська Мілана (pothedev) (`feature/kruskal`):** DSU з path compression і union by rank (`dsu.py`), алгоритм Крускала (`kruskal.py`), порівняння з повним перебором, тести на великих графах, фінальна інтеграція в `main` та `Makefile`.
 * **Мовчанюк Діана (dianamov8) (`feature/prim`):** алгоритм Прима на бінарній купі (`prim.py`), постановка `prim_to_centers`, перехресна перевірка з Крускалом, тести.
-* **Угрин Захар (zahariy-uhryn
+* **Угрин Захарій (zahariy-uhryn
 ) (`feature/generator`):** пошук мостів і точок зчеплення (`vulnerability.py`), візуалізація до/після (`visualize.py`), генератор великих графів (`generator.py`), тести.
 
 ---
