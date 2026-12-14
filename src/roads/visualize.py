@@ -65,15 +65,15 @@ CITY_ICON = MplPath(
 )
 
 STYLE = {
-    VILLAGE: dict(color="#257de0", marker=HOUSE_ICON, size=110, label="Село"),
-    CITY:    dict(color="#00b894", marker=CITY_ICON, size=140, label="Місто"),
-    CENTER:  dict(color="#f2a600", marker="*", size=260, label="Обласний центр"),
+    VILLAGE: dict(color="#3b82f6", marker=HOUSE_ICON, size=110, label="Село"),
+    CITY:    dict(color="#10b981", marker=CITY_ICON, size=140, label="Місто"),
+    CENTER:  dict(color="#f59e0b", marker="*", size=260, label="Обласний центр"),
 }
-WORKING_COLOR = "#64748b"
-BLOCKED_COLOR = "#ec4647"
-RESTORED_COLOR = "#008a17"
-CRITICAL_COLOR = "#f47230"
-ISOLATED_COLOR = "#d11f20"
+WORKING_COLOR = "#94a3b8"
+BLOCKED_COLOR = "#ef4444"
+RESTORED_COLOR = "#22c55e"
+CRITICAL_COLOR = "#f97316"
+ISOLATED_COLOR = "#ef4444"
 TEXT_COLOR = "#191919"
 
 
