@@ -159,11 +159,9 @@ python -m roads.generator --real -n 35 --blocked 0.4 --seed 7 --nodes out/nodes.
 
 ### Приклад візуалізації (`matplotlib`: `data/nodes.csv`, `data/edges.csv`)
 
-**До відновлення:**
-![До відновлення](docs/images/graph_before.png)
-
-**Після відновлення:**
-![Після відновлення](docs/images/graph_after.png)
+| До відновлення | Після відновлення |
+|---|---|
+| ![До відновлення](docs/images/graph_before.png) | ![Після відновлення](docs/images/graph_after.png) |
 
 ### Приклад інтерактивної карти (`PyQt6 + Mapbox`, `make generate-real`)
 
@@ -175,11 +173,9 @@ python -m roads.generator --real -n 35 --blocked 0.4 --seed 7 --nodes out/nodes.
 
 ### Приклад роботи CLI (`make analyze`, `make restore`)
 
-**Пошук ізольованих пунктів (`analyze`):**
-![CLI analyze](docs/images/cli_analyze.jpg)
-
-**Відновлення доріг (`restore`):**
-![CLI restore](docs/images/cli_restore.jpg)
+| Пошук ізольованих пунктів (`analyze`) | Відновлення доріг (`restore`) |
+|---|---|
+| ![CLI analyze](docs/images/cli_analyze.jpg) | ![CLI restore](docs/images/cli_restore.jpg) |
 
 ---
 
