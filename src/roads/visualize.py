@@ -171,7 +171,9 @@ def draw_network(path, node_types, working, blocked=(), *, coords=None,
     if report is None:
         report = analyze_vulnerability(node_types, working + restored)
     if isolated is None:
-        isolated = report.isolated
+        isolated = report["isolated"]
+    crit_roads = [(r[0], r[1]) for r in report["critical_roads"]]
+    crit_nodes = [n[0] for n in report["critical_nodes"]]
 
     n = len(node_types)
     s = scale(n)
@@ -198,8 +200,8 @@ def draw_network(path, node_types, working, blocked=(), *, coords=None,
     # Критичні дороги - широкою помаранчевою смугою; відновлені - зеленою
     # лінією поверх неї. Відновлена дорога, що лишилася мостом, виглядає
     # як зелена лінія з помаранчевим контуром.
-    if highlight_critical and report.critical_bridges:
-        ax.add_collection(LineCollection(segments(report.critical_bridges, coords),
+    if highlight_critical and crit_roads:
+        ax.add_collection(LineCollection(segments(crit_roads, coords),
                                          colors=CRITICAL_COLOR, linewidths=4.8 * s,
                                          alpha=0.55, capstyle="round", zorder=3))
     ax.add_collection(LineCollection(segments(restored, coords), colors=RESTORED_COLOR,
@@ -213,7 +215,7 @@ def draw_network(path, node_types, working, blocked=(), *, coords=None,
             ax.scatter(xy[:, 0], xy[:, 1], facecolors="none", **style)
 
     if highlight_critical:
-        ring(report.critical_points, marker="D", s=330 * s, edgecolors=CRITICAL_COLOR,
+        ring(crit_nodes, marker="D", s=330 * s, edgecolors=CRITICAL_COLOR,
              linewidths=2.2 * s, zorder=5)
     ring(isolated, marker="o", s=200 * s, edgecolors=ISOLATED_COLOR,
          linewidths=2.0 * s, zorder=5)
@@ -257,8 +259,8 @@ def draw_network(path, node_types, working, blocked=(), *, coords=None,
 
 def summary_line(n, isolated, report):
     return (f"{n} пунктів · без зв'язку з центром: {len(isolated)} · "
-            f"критичних доріг: {len(report.critical_bridges)} · "
-            f"критичних пунктів: {len(report.critical_points)}")
+            f"критичних доріг: {len(report['critical_roads'])} · "
+            f"критичних пунктів: {len(report['critical_nodes'])}")
 
 
 def legend_handles(groups, blocked, restored, report, isolated, highlight_critical):
@@ -277,10 +279,10 @@ def legend_handles(groups, blocked, restored, report, isolated, highlight_critic
                               label="Заблокована дорога"))
     if restored:
         handles.append(Line2D([], [], color=RESTORED_COLOR, lw=2.4, label="Відновлена дорога"))
-    if highlight_critical and report.critical_bridges:
+    if highlight_critical and report["critical_roads"]:
         handles.append(Line2D([], [], color=CRITICAL_COLOR, lw=4.5,
                               label="Критична дорога (міст)"))
-    if highlight_critical and report.critical_points:
+    if highlight_critical and report["critical_nodes"]:
         handles.append(Line2D([], [], linestyle="none", marker="D", markersize=11,
                               markerfacecolor="none", markeredgecolor=CRITICAL_COLOR,
                               markeredgewidth=2, label="Критичний пункт"))
@@ -327,13 +329,13 @@ def draw_before_after(out_dir, node_types, working, blocked, restored, *,
     before = draw_network(out_dir / f"{prefix}_before.png", node_types, working, blocked,
                           coords=coords, report=before_report,
                           title="До відновлення\n" + summary_line(len(node_types),
-                                                                   before_report.isolated,
+                                                                   before_report["isolated"],
                                                                    before_report),
                           use_pyplot=show)
     after_report = analyze_vulnerability(node_types, working + restored)
     total = sum(edge_length(e, default=0.0) for e in restored)
     title = ("Після відновлення\n"
-             + summary_line(len(node_types), after_report.isolated, after_report)
+             + summary_line(len(node_types), after_report["isolated"], after_report)
              + f"\nВідновлено доріг: {len(restored)}, сумарна довжина {total:g}")
     after = draw_network(out_dir / f"{prefix}_after.png", node_types, working,
                          still_blocked, coords=coords, restored=restored,

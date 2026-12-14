@@ -112,6 +112,7 @@ def edges_geojson(edges: list, coords: dict, status: str) -> dict:
 
 
 def nodes_geojson(node_types: dict, coords: dict, report) -> dict:
+    crit_map = {item[0]: len(item[1]) for item in report["critical_nodes"]}
     features = []
     for name, ntype in node_types.items():
         if name not in coords:
@@ -121,9 +122,9 @@ def nodes_geojson(node_types: dict, coords: dict, report) -> dict:
             "properties": {
                 "name": name,
                 "type": "center" if is_center(ntype) else str(ntype),
-                "isolated": name in report.isolated,
-                "critical": name in report.critical_points,
-                "critical_impact": report.critical_points.get(name, 0),
+                "isolated": name in report["isolated"],
+                "critical": name in crit_map,
+                "critical_impact": crit_map.get(name, 0),
             },
             "geometry": {"type": "Point", "coordinates": list(coords[name])},
         })
@@ -199,9 +200,10 @@ def build_map_html(
     before_rep = analyze_vulnerability(node_types, working)
     after_rep = analyze_vulnerability(node_types, list(working) + list(restored_edges))
     restored_keys = {frozenset(edge_ends(e)) for e in restored_edges}
+    before_bridges = [(r[0], r[1]) for r in before_rep["critical_roads"]]
     after_bridges = [
-        edge for edge in after_rep.critical_bridges.keys()
-        if frozenset(edge_ends(edge)) not in restored_keys
+        (r[0], r[1]) for r in after_rep["critical_roads"]
+        if frozenset((r[0], r[1])) not in restored_keys
     ]
 
     lons = [c[0] for c in coords.values()] or [24.03]
@@ -247,7 +249,7 @@ def build_map_html(
                 "working": before_working,
                 "blocked": before_blocked,
                 "restored": empty_fc,
-                "bridges": edges_geojson(list(before_rep.critical_bridges.keys()), coords, "bridge"),
+                "bridges": edges_geojson(before_bridges, coords, "bridge"),
                 "zones": before_zones,
                 "nodes": before_nodes,
                 "show_isolated": True,
@@ -421,14 +423,14 @@ def launch_map_window(
     after_rep = analyze_vulnerability(node_types, list(working) + list(restored))
     stage_notes = {
         "raw": f"  Етап 1: {len(node_types)} пунктів · {len(working)} робочих · {len(blocked)} заблокованих доріг",
-        "bfs": f"  Етап 2 (BFS): ізольованих пунктів — {len(before_rep.isolated)}",
+        "bfs": f"  Етап 2 (BFS): ізольованих пунктів — {len(before_rep['isolated'])}",
         "vuln": (
-            f"  Етап 3 (Тар'ян): критичних мостів — {len(before_rep.critical_bridges)} · "
-            f"критичних точок — {len(before_rep.critical_points)}"
+            f"  Етап 3 (Вразливість): критичних доріг — {len(before_rep['critical_roads'])} · "
+            f"критичних точок — {len(before_rep['critical_nodes'])}"
         ),
         "restored": (
             f"  Етап 4 ({algorithm.upper()}): відновлено {len(restored)} доріг ({total_len:g} км) · "
-            f"ізольованих залишилось — {len(after_rep.isolated)}"
+            f"ізольованих залишилось — {len(after_rep['isolated'])}"
         ),
     }
 

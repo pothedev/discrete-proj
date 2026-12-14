@@ -21,7 +21,7 @@ def test_generate_network_fully_connected_when_zero_blocked():
     net = generate_network(80, blocked_ratio=0.0, extra_ratio=0.2, seed=7)
     assert net.blocked == []
     report = analyze_vulnerability(net.node_types, net.working)
-    assert report.isolated == set()
+    assert report["isolated"] == set()
 
 
 def test_generate_network_invalid_args():
