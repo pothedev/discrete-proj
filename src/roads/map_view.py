@@ -12,52 +12,10 @@ from roads.isolation import analyze as analyze_isolation
 from roads.visualize import compute_layout, split_restored
 from roads.vulnerability import analyze_vulnerability, edge_ends, edge_length, is_center
 
-# Реальні координати (lon, lat) для населених пунктів України
-KNOWN_COORDS = {
-    "Львів": (24.0297, 49.8397),
-    "Київ": (30.5234, 50.4501),
-    "Івано-Франківськ": (24.7111, 48.9226),
-    "Тернопіль": (25.5948, 49.5535),
-    "Рівне": (26.2516, 50.6199),
-    "Луцьк": (25.3254, 50.7472),
-    "Ужгород": (22.2879, 48.6208),
-    "Житомир": (28.6587, 50.2547),
-    "Чернівці": (25.9358, 48.2921),
-    "Хмельницький": (26.9871, 49.4230),
-    "Вінниця": (28.4682, 49.2331),
-    "Стрий": (23.8514, 49.2623),
-    "Дрогобич": (23.5056, 49.3547),
-    "Самбір": (23.1975, 49.5183),
-    "Червоноград": (24.2289, 50.3867),
-    "Жовква": (23.9722, 50.0558),
-    "Броди": (25.1497, 50.0831),
-    "Золочів": (24.9006, 49.8067),
-    "Сколе": (23.5136, 49.0365),
-    "Трускавець": (23.5061, 49.2783),
-    "Калуш": (24.3667, 49.0167),
-    "Коломия": (25.0397, 48.5306),
-    "Мукачево": (22.7178, 48.4414),
-    "Дубно": (25.7347, 50.4169),
-    "Ковель": (24.7086, 51.2153),
-    "Бердичів": (28.5997, 49.8986),
-    "Коростень": (28.6472, 50.9531),
-    "Біла Церква": (30.1128, 49.7989),
-    "Умань": (30.2219, 48.7484),
-    "Кам'янець-Подільський": (26.5850, 48.6806),
-    "Славське": (23.4517, 48.8482),
-    "Стрілки": (22.9681, 49.3318),
-    "Кротошин": (24.0842, 49.7406),
-    "Яремче": (24.5514, 48.4478),
-    "Ворохта": (24.5653, 48.2914),
-    "Шацьк": (23.9297, 51.4886),
-    "Острог": (26.5197, 50.3292),
-    "Кременець": (25.7275, 50.0989),
-    "Батурин": (32.8781, 51.3408),
-    "Бородянка": (29.9325, 50.6442),
-}
+CITIES_CATALOG = Path(__file__).resolve().parents[2] / "data" / "ukraine_cities.csv"
 
 
-_DEFAULT_MAP_KEY = (
+DEFAULT_MAP_KEY = (
     "cGsuZXlKMUlqb2liVzVwZUdseklpd2lZU0k2SW1Oc2VIQjRiR1I0WmpCc2MyWXljWE5s"
     "Tkc5amJEZDVNbk1pZlEuRVVwWHdQYURlSk5IVVoxV1ZoT21OUQ=="
 )
@@ -76,7 +34,7 @@ def load_mapbox_token(token: str | None = None) -> str:
             line = line.strip()
             if line.startswith("MAPBOX_TOKEN="):
                 return line.split("=", 1)[1].strip().strip('"').strip("'")
-    return base64.b64decode(_DEFAULT_MAP_KEY).decode("utf-8")
+    return base64.b64decode(DEFAULT_MAP_KEY).decode("utf-8")
 
 
 def load_node_coords(nodes_path: str | Path) -> dict[str, tuple[float, float]]:
@@ -115,9 +73,11 @@ def resolve_geo_coords(
     coords = {}
     if initial_coords:
         coords.update({v: initial_coords[v] for v in node_types if v in initial_coords})
-    for v in node_types:
-        if v not in coords and v in KNOWN_COORDS:
-            coords[v] = KNOWN_COORDS[v]
+    if any(v not in coords for v in node_types) and CITIES_CATALOG.exists():
+        catalog = load_node_coords(CITIES_CATALOG)
+        for v in node_types:
+            if v not in coords and v in catalog:
+                coords[v] = catalog[v]
     missing = [v for v in node_types if v not in coords]
     if not missing:
         return coords

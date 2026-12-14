@@ -41,7 +41,7 @@ LABEL_LIMIT = 40          # підписувати назви пунктів, я
 
 # Кольори: категорійні - перші три слоти перевіреної палітри (розрізнювані
 # і при дальтонізмі); статусні - червоний / зелений / помаранчевий.
-_HOUSE_ICON = MplPath(
+HOUSE_ICON = MplPath(
     [
         (0.0, 1.0), (1.0, 0.1), (0.72, 0.1), (0.72, -0.9),
         (-0.72, -0.9), (-0.72, 0.1), (-1.0, 0.1), (0.0, 1.0),
@@ -52,7 +52,7 @@ _HOUSE_ICON = MplPath(
     ],
 )
 
-_CITY_ICON = MplPath(
+CITY_ICON = MplPath(
     [
         (-0.95, -0.9), (-0.95, 0.35), (-0.28, 0.35), (-0.28, 0.95),
         (0.32, 0.95), (0.32, 0.1), (0.95, 0.1), (0.95, -0.9), (-0.95, -0.9),
@@ -65,8 +65,8 @@ _CITY_ICON = MplPath(
 )
 
 STYLE = {
-    VILLAGE: dict(color="#257de0", marker=_HOUSE_ICON, size=110, label="Село"),
-    CITY:    dict(color="#00b894", marker=_CITY_ICON, size=140, label="Місто"),
+    VILLAGE: dict(color="#257de0", marker=HOUSE_ICON, size=110, label="Село"),
+    CITY:    dict(color="#00b894", marker=CITY_ICON, size=140, label="Місто"),
     CENTER:  dict(color="#f2a600", marker="*", size=260, label="Обласний центр"),
 }
 WORKING_COLOR = "#64748b"
@@ -142,7 +142,7 @@ def segments(edges, pos):
     return [(pos[u], pos[v]) for u, v in map(edge_ends, edges)]
 
 
-def _scale(n):
+def scale(n):
     """Множник розміру маркерів і ліній: великі графи малюємо дрібніше."""
     return float(min(1.0, max(0.12, 6.0 / np.sqrt(max(n, 1)))))
 
@@ -174,7 +174,7 @@ def draw_network(path, node_types, working, blocked=(), *, coords=None,
         isolated = report.isolated
 
     n = len(node_types)
-    s = _scale(n)
+    s = scale(n)
     if use_pyplot:
         import matplotlib.pyplot as plt
         fig = plt.figure(figsize=(8.0, 5.8), dpi=100, facecolor="#ffffff")

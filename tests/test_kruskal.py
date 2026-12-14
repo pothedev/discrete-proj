@@ -6,7 +6,7 @@ from roads.dsu import create_dsu, dsu_find, dsu_union
 from roads.kruskal import restore_roads_kruskal, restore_roads_kruskal_from_graph
 
 
-def _brute_force_min_restore(
+def brute_force_min_restore(
     vertices: list[str],
     working_edges: list[tuple[str, str, float]],
     blocked_edges: list[tuple[str, str, float]],
@@ -169,7 +169,7 @@ def test_kruskal_matches_brute_force_small_graphs():
                 blocked.append((u, v, weight))
 
         res = restore_roads_kruskal(vertices, working, blocked)
-        bf_components, bf_length = _brute_force_min_restore(vertices, working, blocked)
+        bf_components, bf_length = brute_force_min_restore(vertices, working, blocked)
 
         actual_components = len(res["components"])
         assert actual_components == bf_components, f"Trial {trial}: component count mismatch"

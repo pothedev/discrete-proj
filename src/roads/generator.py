@@ -40,7 +40,7 @@ from roads.vulnerability import CENTER, CITY, VILLAGE
 NODE_FIELDS = ["id", "type", "x", "y"]
 EDGE_FIELDS = ["from", "to", "length", "status"]
 WORKING, BLOCKED = "working", "blocked"
-_PREFIX = {CENTER: "C", CITY: "T", VILLAGE: "V"}   # C1 - центр, T1 - місто, V1 - село
+PREFIX = {CENTER: "C", CITY: "T", VILLAGE: "V"}   # C1 - центр, T1 - місто, V1 - село
 
 
 @dataclass
@@ -52,7 +52,7 @@ class RoadNetwork:
     blocked: list = field(default_factory=list)      # [(u, v, довжина)]
 
 
-class _Grid:
+class Grid:
     """Сітка клітинок для швидкого пошуку найближчих точок."""
 
     def __init__(self, cell):
@@ -108,7 +108,7 @@ def generate_network(n, blocked_ratio=0.2, extra_ratio=0.3, center_ratio=0.01,
 
     side = 10.0 * math.sqrt(n)                     # щільність не залежить від n
     points = [(rng.uniform(0, side), rng.uniform(0, side)) for _ in range(n)]
-    grid = _Grid(cell=10.0)
+    grid = Grid(cell=10.0)
     max_ring = int(side // 10) + 2
 
     # Типи вершин
@@ -120,7 +120,7 @@ def generate_network(n, blocked_ratio=0.2, extra_ratio=0.3, center_ratio=0.01,
     names = []
     for t in types:
         counters[t] += 1
-        names.append(f"{_PREFIX[t]}{counters[t]}")
+        names.append(f"{PREFIX[t]}{counters[t]}")
 
     pairs = set()          # пари індексів, між якими вже є дорога
     edges = []
@@ -163,7 +163,7 @@ def generate_network(n, blocked_ratio=0.2, extra_ratio=0.3, center_ratio=0.01,
     return net
 
 
-def _haversine_km(p1, p2):
+def haversine_km(p1, p2):
     """Відстань у кілометрах між (lon1, lat1) і (lon2, lat2)."""
     lon1, lat1 = map(math.radians, p1)
     lon2, lat2 = map(math.radians, p2)
@@ -173,7 +173,7 @@ def _haversine_km(p1, p2):
     return 2.0 * 6371.0 * math.asin(min(1.0, math.sqrt(a)))
 
 
-def _crosses_sea(p1, p2):
+def crosses_sea(p1, p2):
     """Перевіряє, чи пряма між двома містами не проходить через Чорне або Азовське море."""
     for t in (0.25, 0.4, 0.5, 0.6, 0.75):
         lon = p1[0] + (p2[0] - p1[0]) * t
@@ -217,14 +217,14 @@ def generate_real_network(
     types = [r["type"].strip() for r in chosen]
     points = [(float(r["x"]), float(r["y"])) for r in chosen]
 
-    grid = _Grid(cell=0.6)
+    grid = Grid(cell=0.6)
     max_ring = 40
     pairs = set()
     edges = []
 
     def connect(a, b):
         pairs.add((min(a, b), max(a, b)))
-        length = max(1.0, round(_haversine_km(points[a], points[b]), 1))
+        length = max(1.0, round(haversine_km(points[a], points[b]), 1))
         edges.append((names[a], names[b], length))
 
     def snake(i):
@@ -238,7 +238,7 @@ def generate_real_network(
                 points[idx],
                 points,
                 max_ring,
-                accept=lambda i: not _crosses_sea(points[idx], points[i]),
+                accept=lambda i: not crosses_sea(points[idx], points[i]),
             )
             if target is None:
                 target = grid.nearest(points[idx], points, max_ring)
@@ -254,7 +254,7 @@ def generate_real_network(
             accept=lambda i: (
                 i != a
                 and (min(a, i), max(a, i)) not in pairs
-                and not _crosses_sea(points[a], points[i])
+                and not crosses_sea(points[a], points[i])
             ),
         )
         if b is not None:

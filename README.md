@@ -157,17 +157,29 @@ python -m roads.generator --real -n 35 --blocked 0.4 --seed 7 --nodes out/nodes.
 * `roads.cli map`: `--nodes`, `--edges`, `--algorithm kruskal|prim`, `--token` *(Mapbox token; також береться з `MAPBOX_TOKEN` або `.env`)*.
 * `roads.generator`: `-n` / `--vertices`, `--blocked`, `--extra`, `--centers`, `--cities`, `--seed`, `--real` *(брати реальні міста)*, `--cities-file`, `--nodes`, `--edges`.
 
-### Приклад візуалізації (`data/nodes.csv`, `data/edges.csv`)
+### Приклад візуалізації (`matplotlib`: `data/nodes.csv`, `data/edges.csv`)
 
-| До відновлення | Після відновлення |
-|---|---|
-| ![До відновлення](docs/images/graph_before.png) | ![Після відновлення](docs/images/graph_after.png) |
+**До відновлення:**
+![До відновлення](docs/images/graph_before.png)
+
+**Після відновлення:**
+![Після відновлення](docs/images/graph_after.png)
+
+### Приклад інтерактивної карти (`PyQt6 + Mapbox`, `make generate-real`)
+
+**Етап аналізу вразливості та ізольованих компонент:**
+![Карта вразливості](docs/images/map_vuln.jpg)
+
+**Етап відновлення доріг (алгоритм Крускала):**
+![Карта після відновлення](docs/images/map_restored.jpg)
 
 ### Приклад роботи CLI (`make analyze`, `make restore`)
 
-| Пошук ізольованих пунктів (`analyze`) | Відновлення доріг (`restore`) |
-|---|---|
-| ![CLI analyze](docs/images/cli_analyze.png) | ![CLI restore](docs/images/cli_restore.png) |
+**Пошук ізольованих пунктів (`analyze`):**
+![CLI analyze](docs/images/cli_analyze.jpg)
+
+**Відновлення доріг (`restore`):**
+![CLI restore](docs/images/cli_restore.jpg)
 
 ---
 
